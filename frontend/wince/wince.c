@@ -5,18 +5,19 @@
  * Two ways to show the game, switched with Options > Floating Window (f):
  *
  *   - Full screen (the default): the board fills the screen above the
- *     taskbar, its tiles as wide as the screen makes them (about 100 x 46
- *     pixels on a 640 x 240 screen), with a panel beside it: the score, the
- *     best score for the board size and the moves, a line or two about the
- *     game, and New, Size, Undo (if allowed) and Menu buttons.
+ *     taskbar, its tiles as wide as the screen makes them (about 100 x 48
+ *     pixels on a 640 x 240 screen), with a panel beside it: a command bar
+ *     (Game and Options menus, ? and X), the score, the best score for the
+ *     board size and the moves, a line or two about the game, and New,
+ *     Size and Undo (if allowed) buttons.
  *   - A floating window: square tiles in a small captioned window, which
  *     can be dragged about over other programs (and kept on top of them,
- *     Options > Always on Top).  The score is in the caption.
+ *     Options > Always on Top).  The score is in the caption, with ? and X.
  *
  * Play with the arrow keys (or w a s d, h j k l, 8 4 2 6), or drag the
  * stylus across the board.  A tap on the board (or Alt+tap anywhere, or
  * Space) brings up the menu.  The other keys are the terminal frontends':
- * n new game, u undo, p copy the save string, c colors, ? help, q quit;
+ * n new game, u undo, p copy the save string, c black and white, ? help, q quit;
  * and f for the floating window.  Undo is off unless allowed (Options >
  * Allow Undo).
  *
@@ -36,6 +37,7 @@
  */
 
 #include <windows.h>
+#include <commctrl.h>
 #include "2089.h"
 #include "resource.h"
 
@@ -52,15 +54,18 @@
 #ifndef WM_SETTINGCHANGE
 #define WM_SETTINGCHANGE 0x001A
 #endif
+#ifndef WS_EX_CONTEXTHELP
+#define WS_EX_CONTEXTHELP 0x00000400L
+#endif
 
 #define CLASSNAME L"2089"
+#define BARCLASS  L"2089Bar"
 #define REGKEY    L"Software\\2089"
 
 /* Commands: the panel's buttons and the menu's items. */
 #define C_NEW     1
 #define C_SIZEBTN 2             /* the Size button: the size menu */
 #define C_UNDO    3
-#define C_MENUBTN 4             /* the Menu button: the menu */
 #define C_NUMBER  5
 #define C_COPY    6
 #define C_PASTE   7
@@ -71,18 +76,13 @@
 #define C_HELP    12
 #define C_ABOUT   13
 #define C_EXIT    14
-#define C_SCHEME  20            /* + scheme */
+#define C_MONO    15
 #define C_SIZE    30            /* + board size */
 
-#define NBUTTONS 4              /* New, Size, Undo, Menu: C_NEW + i */
-
-/* Color schemes. */
-#define S_GAME   0              /* the original game's colors */
-#define S_BRIGHT 1              /* web-safe ones, for 256-color screens */
-#define S_MONO   2              /* black and white, for grey screens */
-#define NSCHEMES 3
+#define NBUTTONS 3              /* New, Size, Undo: C_NEW + i */
 
 #define NTILES 20               /* 2 to 524288, then one for all larger */
+#define FRAME 2                 /* the sunken frame around the board */
 
 #define DRAG 12                 /* pixels the stylus goes for a move */
 
@@ -91,6 +91,8 @@
 static HINSTANCE hinst;
 static HWND mainwin;            /* the window, in whichever form */
 static HWND button[NBUTTONS];   /* the panel's, full screen only */
+static HWND barwin, cmdbar;     /* the panel's command bar, and its parent */
+static int barw, barh;          /* that parent's size (barh 0 if none) */
 
 static struct t89_game game, before;
 static int canundo;             /* before holds the game before the last move */
@@ -103,7 +105,7 @@ static struct {
     int undo;                   /* allowed */
     int floating;
     int ontop;                  /* the floating window over the rest */
-    int scheme;
+    int mono;                   /* black and white, not colors */
     int x, y;                   /* where the floating window was */
 } opt;
 
@@ -143,35 +145,10 @@ static const COLORREF gametile[NTILES] = {
     RGB(0xa6, 0x5e, 0xd9), RGB(0x7d, 0x25, 0xbb), RGB(0x5f, 0x23, 0x8b)
 };
 
-/*
- * The same bands in the 216 web-safe colors (each of red, green and blue a
- * multiple of 0x33), which a 256-color palette is likely to hold: the
- * original's colors close together (2 and 4, or the yellows from 128 to
- * 2048) can come out as one on such a screen.  Each tile here is a step
- * apart from the last.
- */
-static const COLORREF brighttile[NTILES] = {
-    RGB(0xff, 0xff, 0xcc), RGB(0xff, 0xcc, 0x99), RGB(0xff, 0x99, 0x66),
-    RGB(0xff, 0x66, 0x33), RGB(0xff, 0x33, 0x00), RGB(0xcc, 0x00, 0x00),
-    RGB(0xff, 0xff, 0x66), RGB(0xff, 0xff, 0x00), RGB(0xff, 0xcc, 0x00),
-    RGB(0xcc, 0x99, 0x00), RGB(0x99, 0x66, 0x00),
-    RGB(0x66, 0xcc, 0x99), RGB(0x00, 0x99, 0x66), RGB(0x00, 0x66, 0x33),
-    RGB(0x66, 0x99, 0xcc), RGB(0x00, 0x66, 0xcc), RGB(0x00, 0x33, 0x99),
-    RGB(0x99, 0x66, 0xcc), RGB(0x66, 0x00, 0xcc), RGB(0x33, 0x00, 0x66)
-};
-
-/* Bright tiles with dark text: the pale ones and the yellows. */
-static const char brightdark[NTILES] = {
-    1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
-};
-
 #define GAMEBOARD   RGB(0xbb, 0xad, 0xa0)
 #define GAMEEMPTY   RGB(0xcd, 0xc1, 0xb4)
 #define GAMEDARK    RGB(0x77, 0x6e, 0x65)
 #define GAMELIGHT   RGB(0xf9, 0xf6, 0xf2)
-#define BRIGHTBOARD RGB(0x99, 0x99, 0x99)
-#define BRIGHTEMPTY RGB(0xcc, 0xcc, 0xcc)
-#define BRIGHTDARK  RGB(0x33, 0x33, 0x33)
 #define BLACK       RGB(0, 0, 0)
 #define WHITE       RGB(0xff, 0xff, 0xff)
 #define GREY        RGB(0x80, 0x80, 0x80)
@@ -312,8 +289,8 @@ static unsigned long newseed(unsigned long salt);
 
 /*
  * Everything from the registry: the options, the best scores, and the game
- * that was being played (or a new one, the first time).  The scheme
- * defaults to the screen's: colors from 256 up, black and white below.
+ * that was being played (or a new one, the first time).  Black and white
+ * is the default below 256 colors.
  */
 static void load(void)
 {
@@ -330,9 +307,7 @@ static void load(void)
     opt.undo = getnum(k, L"Undo", 0) != 0;
     opt.floating = getnum(k, L"Floating", 0) != 0;
     opt.ontop = getnum(k, L"OnTop", 0) != 0;
-    opt.scheme = (int) getnum(k, L"Scheme", deep ? S_GAME : S_MONO);
-    if (opt.scheme < 0 || opt.scheme >= NSCHEMES)
-        opt.scheme = S_GAME;
+    opt.mono = getnum(k, L"Mono", !deep) != 0;
     opt.x = (int) getnum(k, L"X", -1);
     opt.y = (int) getnum(k, L"Y", -1);
     for (i = T89_MINSIZE; i <= T89_MAXSIZE; i++) {
@@ -368,7 +343,8 @@ static void save(void)
     setnum(k, L"Undo", (unsigned long) opt.undo);
     setnum(k, L"Floating", (unsigned long) opt.floating);
     setnum(k, L"OnTop", (unsigned long) opt.ontop);
-    setnum(k, L"Scheme", (unsigned long) opt.scheme);
+    setnum(k, L"Mono", (unsigned long) opt.mono);
+    RegDeleteValueW(k, L"Scheme");      /* build 2's, before Mono */
     setnum(k, L"X", (unsigned long) opt.x);
     setnum(k, L"Y", (unsigned long) opt.y);
     setnum(k, L"Size", (unsigned long) game.size);
@@ -469,10 +445,68 @@ static void syscolor(HDC dc, int x, int y, int w, int h, int which)
 }
 
 /*
- * One tile at x, y.  In color, a flat tile in the scheme's color.  In
- * black and white, as the other frontends' mono style: 2 and 4 outlined,
- * 8 to 64 outlined heavily, 128 to 1024 black, 2048 and up black inside a
- * white frame.
+ * A color a part k (of 100) of the way to white, or k of itself (darker).
+ * For bevels: Motif works its shadows out from a color's own; so do we.
+ */
+static COLORREF lighter(COLORREF c, int k)
+{
+    int r = GetRValue(c), g = GetGValue(c), b = GetBValue(c);
+
+    return RGB(r + (255 - r) * k / 100, g + (255 - g) * k / 100, b + (255 - b) * k / 100);
+}
+
+static COLORREF darker(COLORREF c, int k)
+{
+    return RGB(GetRValue(c) * k / 100, GetGValue(c) * k / 100, GetBValue(c) * k / 100);
+}
+
+/*
+ * A Windows edge around a rectangle, two pixels deep as CE's own controls
+ * have them (one if the rectangle is too small for two): the outer and
+ * inner colors of the top and left, then the inner and outer of the bottom
+ * and right.  Raised, light over dark; sunken, the other way round.
+ */
+static void edge(HDC dc, int x, int y, int w, int h, COLORREF otl, COLORREF itl,
+                 COLORREF ibr, COLORREF obr)
+{
+    fill(dc, x, y, w, 1, otl);
+    fill(dc, x, y, 1, h, otl);
+    fill(dc, x, y + h - 1, w, 1, obr);
+    fill(dc, x + w - 1, y, 1, h, obr);
+    if (w < 12 || h < 12)
+        return;
+    fill(dc, x + 1, y + 1, w - 2, 1, itl);
+    fill(dc, x + 1, y + 1, 1, h - 2, itl);
+    fill(dc, x + 1, y + h - 2, w - 2, 1, ibr);
+    fill(dc, x + w - 2, y + 1, 1, h - 2, ibr);
+}
+
+/* A face raised out of the board, or sunk into it, in shades of its color. */
+static void raised(HDC dc, int x, int y, int w, int h, COLORREF c)
+{
+    fill(dc, x, y, w, h, c);
+    edge(dc, x, y, w, h, lighter(c, 35), lighter(c, 75), darker(c, 62), darker(c, 30));
+}
+
+static void sunken(HDC dc, int x, int y, int w, int h, COLORREF c)
+{
+    fill(dc, x, y, w, h, c);
+    edge(dc, x, y, w, h, darker(c, 62), darker(c, 30), lighter(c, 35), lighter(c, 75));
+}
+
+/* The sunken edge of CE's edit boxes and list boxes, in the system's colors. */
+static void sysedge(HDC dc, int x, int y, int w, int h)
+{
+    edge(dc, x, y, w, h, GetSysColor(COLOR_BTNSHADOW), BLACK,
+         GetSysColor(COLOR_BTNFACE), GetSysColor(COLOR_BTNHIGHLIGHT));
+}
+
+/*
+ * One tile at x, y.  In color, raised out of the board in shades of its
+ * own color, as Motif's tiles are in xm2089, and an empty cell sunk into
+ * it.  In black and white, as the other frontends' mono style: 2 and 4
+ * outlined, 8 to 64 outlined heavily, 128 to 1024 black, 2048 and up black
+ * inside a white frame.
  */
 static void drawtile(HDC dc, int x, int y, int exp)
 {
@@ -484,16 +518,15 @@ static void drawtile(HDC dc, int x, int y, int exp)
     thin = (cw < ch ? cw : ch) / 40 > 1 ? (cw < ch ? cw : ch) / 40 : 1;
     thick = (cw < ch ? cw : ch) / 14 > 2 ? (cw < ch ? cw : ch) / 14 : 2;
     if (exp == 0) {
-        fill(dc, x, y, cw, ch, opt.scheme == S_GAME ? GAMEEMPTY
-             : opt.scheme == S_BRIGHT ? BRIGHTEMPTY : WHITE);
+        if (opt.mono)
+            fill(dc, x, y, cw, ch, WHITE);
+        else
+            sunken(dc, x, y, cw, ch, GAMEEMPTY);
         return;
     }
-    if (opt.scheme == S_GAME) {
-        fill(dc, x, y, cw, ch, gametile[t]);
+    if (!opt.mono) {
+        raised(dc, x, y, cw, ch, gametile[t]);
         ink = t < 2 ? GAMEDARK : GAMELIGHT;
-    } else if (opt.scheme == S_BRIGHT) {
-        fill(dc, x, y, cw, ch, brighttile[t]);
-        ink = brightdark[t] ? BRIGHTDARK : WHITE;
     } else if (exp <= 6) {
         fill(dc, x, y, cw, ch, BLACK);
         w = exp <= 2 ? thin : thick;
@@ -514,13 +547,15 @@ static void drawtile(HDC dc, int x, int y, int exp)
     DrawTextW(dc, s, len, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 }
 
+/* The board, in a sunken frame around it. */
 static void drawboard(HDC dc)
 {
     int r, c;
 
+    sysedge(dc, boardrc.left - FRAME, boardrc.top - FRAME,
+            boardrc.right - boardrc.left + 2 * FRAME, boardrc.bottom - boardrc.top + 2 * FRAME);
     fill(dc, boardrc.left, boardrc.top, boardrc.right - boardrc.left,
-         boardrc.bottom - boardrc.top, opt.scheme == S_GAME ? GAMEBOARD
-         : opt.scheme == S_BRIGHT ? BRIGHTBOARD : GREY);
+         boardrc.bottom - boardrc.top, opt.mono ? GREY : GAMEBOARD);
     for (r = 0; r < game.size; r++)
         for (c = 0; c < game.size; c++)
             drawtile(dc, boardrc.left + gap + c * (cw + gap),
@@ -533,11 +568,8 @@ static void field(HDC dc, int x, int y, int w, int h, unsigned long n)
     WCHAR s[16];
     RECT r;
 
-    syscolor(dc, x, y, w, 1, COLOR_BTNSHADOW);
-    syscolor(dc, x, y, 1, h, COLOR_BTNSHADOW);
-    syscolor(dc, x, y + h - 1, w, 1, COLOR_BTNHIGHLIGHT);
-    syscolor(dc, x + w - 1, y, 1, h, COLOR_BTNHIGHLIGHT);
-    fill(dc, x + 1, y + 1, w - 2, h - 2, WHITE);
+    fill(dc, x, y, w, h, WHITE);
+    sysedge(dc, x, y, w, h);
     putnum(s, n, 1);
     SetRect(&r, x + 2, y + 1, x + w - 5, y + h - 1);
     SelectObject(dc, valuefont);
@@ -577,13 +609,15 @@ static void about(WCHAR *line1, WCHAR *line2)
     *p = 0;
 }
 
+static int buttontop(void);
+
 static void drawpanel(HDC dc)
 {
     static const WCHAR *label[3] = { L"Score", L"Best", L"Moves" };
     unsigned long value[3];
     WCHAR line1[64], line2[96];
     RECT r;
-    int i, x = panelx + PM, w = width - panelx - 2 * PM;
+    int i, x = panelx + PM, w = width - panelx - 2 * PM, top = barh + 4;
 
     value[0] = game.score;
     value[1] = bestscore[game.size] > game.score ? bestscore[game.size] : game.score;
@@ -592,16 +626,16 @@ static void drawpanel(HDC dc)
     for (i = 0; i < 3; i++) {
         SelectObject(dc, labelfont);
         SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
-        SetRect(&r, x, PM + i * PROW, x + PLABEL, PM + i * PROW + PFIELD);
+        SetRect(&r, x, top + i * PROW, x + PLABEL, top + i * PROW + PFIELD);
         DrawTextW(dc, label[i], -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-        field(dc, x + PLABEL, PM + i * PROW, w - PLABEL, PFIELD, value[i]);
+        field(dc, x + PLABEL, top + i * PROW, w - PLABEL, PFIELD, value[i]);
     }
     about(line1, line2);
     SelectObject(dc, labelfont);
     SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
-    SetRect(&r, x, PM + 3 * PROW + 4, x + w, PM + 3 * PROW + 18);
+    SetRect(&r, x, top + 3 * PROW + 2, x + w, top + 3 * PROW + 16);
     DrawTextW(dc, line1, -1, &r, DT_LEFT | DT_SINGLELINE);
-    SetRect(&r, x, PM + 3 * PROW + 20, x + w, height - PM - 2 * PBUTTON - 8);
+    SetRect(&r, x, top + 3 * PROW + 18, x + w, buttontop() - 4);
     DrawTextW(dc, line2, -1, &r, DT_LEFT | DT_WORDBREAK);
 }
 
@@ -641,21 +675,24 @@ static void redraw(void)
 
 /* ------------------------------------------------------------ layout */
 
-/* The gap between cells, for a board of size n. */
+/* The gap between cells, tight as Motif's are, for a board of size n. */
 static int gapfor(int n)
 {
-    return n <= 4 ? 4 : n <= 6 ? 3 : 2;
+    return n <= 6 ? 2 : 1;
 }
 
-/* The side of the floating window's board (its whole client area). */
+/* The side of the floating window's client area: the board and its frame. */
 static int floatside(int n)
 {
-    int g = gapfor(n), side = n <= 4 ? 180 : 192, c = (side - (n + 1) * g) / n;
+    int g = gapfor(n), side = n <= 4 ? 176 : 188, c = (side - (n + 1) * g) / n;
 
-    return n * c + (n + 1) * g;
+    return n * c + (n + 1) * g + 2 * FRAME;
 }
 
-/* Place the buttons (full screen), Undo only if it's allowed. */
+/*
+ * Place the buttons (full screen): New and Size along the bottom, Undo
+ * above them if it's allowed.
+ */
 static void placebuttons(void)
 {
     int x = panelx + PM, w = width - panelx - 2 * PM, half = (w - 4) / 2;
@@ -663,14 +700,16 @@ static void placebuttons(void)
 
     if (button[0] == NULL)
         return;
-    MoveWindow(button[0], x, y1, half, PBUTTON, TRUE);
-    MoveWindow(button[1], x + w - half, y1, half, PBUTTON, TRUE);
-    MoveWindow(button[2], x, y2, half, PBUTTON, TRUE);
-    if (opt.undo)
-        MoveWindow(button[3], x + w - half, y2, half, PBUTTON, TRUE);
-    else
-        MoveWindow(button[3], x, y2, w, PBUTTON, TRUE);
+    MoveWindow(button[0], x, y2, half, PBUTTON, TRUE);
+    MoveWindow(button[1], x + w - half, y2, half, PBUTTON, TRUE);
+    MoveWindow(button[2], x, y1, w, PBUTTON, TRUE);
     ShowWindow(button[2], opt.undo ? SW_SHOW : SW_HIDE);
+}
+
+/* Where the buttons start: the status lines end above them. */
+static int buttontop(void)
+{
+    return height - PM - PBUTTON - (opt.undo ? PBUTTON + 4 : 0);
 }
 
 /* The Size button says the size. */
@@ -683,6 +722,37 @@ static void sizelabel(void)
     p = put(s, L"Size: ");
     putnum(p, (unsigned long) game.size, 0);
     SetWindowTextW(button[1], s);
+}
+
+static HMENU menubar(void);
+
+/*
+ * The command bar across the top of the panel (full screen): the Game and
+ * Options menus, and the ? and X that CE puts on a command bar.  A command
+ * bar spans its parent, so it has one of its own, the width of the panel,
+ * and the board keeps the screen's whole height.  Made again if the panel
+ * changes width.
+ */
+static void makebar(HWND hwnd)
+{
+    int w = width - panelx;
+
+    if (barwin && barw == w)
+        return;
+    if (barwin)
+        DestroyWindow(barwin);          /* and the command bar in it */
+    barwin = CreateWindowW(BARCLASS, NULL, WS_CHILD | WS_VISIBLE, panelx, 0, w, 26,
+                           hwnd, NULL, hinst, NULL);
+    cmdbar = barwin ? CommandBar_Create(hinst, barwin, 1) : NULL;
+    if (cmdbar == NULL) {
+        barh = 0;
+        return;
+    }
+    CommandBar_InsertMenubarEx(cmdbar, NULL, (LPTSTR) menubar(), 0);
+    CommandBar_AddAdornments(cmdbar, CMDBAR_HELP, 0);
+    barw = w;
+    barh = CommandBar_Height(cmdbar);
+    MoveWindow(barwin, panelx, 0, w, barh, TRUE);
 }
 
 /*
@@ -702,16 +772,16 @@ static void layout(HWND hwnd)
     gap = gapfor(n);
     if (opt.floating) {
         panelx = width;
-        ax = ay = 0;
-        aw = width;
-        ah = height;
+        ax = ay = FRAME;
+        aw = width - 2 * FRAME;
+        ah = height - 2 * FRAME;
     } else {
         pw = width / 3;
         pw = pw < 180 ? 180 : pw > 240 ? 240 : pw;
         panelx = width - pw;
-        ax = ay = 4;
-        aw = panelx - 4;
-        ah = height - 8;
+        ax = ay = 4 + FRAME;
+        aw = panelx - 4 - 2 * FRAME;
+        ah = height - 8 - 2 * FRAME;
     }
     cw = (aw - (n + 1) * gap) / n;
     ch = (ah - (n + 1) * gap) / n;
@@ -743,6 +813,7 @@ static void layout(HWND hwnd)
         ReleaseDC(hwnd, dc);
     }
     if (!opt.floating) {
+        makebar(hwnd);
         placebuttons();
         sizelabel();
     }
@@ -1038,7 +1109,7 @@ static void help(void)
         L"Tap the board (or Alt+tap, or Space) for the menu.\n\n"
         L"Keys: arrows, or W A S D, H J K L, 8 4 2 6\n"
         L"N  new game     U  undo (if allowed)\n"
-        L"P  copy the save string     C  colors\n"
+        L"P  copy the save string     C  black and white\n"
         L"F  floating window     Q  quit",
         L"2089 Help", MB_OK);
 }
@@ -1060,12 +1131,6 @@ static void showabout(void)
 
 /* ------------------------------------------------------------ menus */
 
-/* A menu flag, if on. */
-static UINT flag(int on, UINT f)
-{
-    return on ? f : 0;
-}
-
 static HMENU sizemenu(void)
 {
     HMENU m = CreatePopupMenu();
@@ -1076,46 +1141,93 @@ static HMENU sizemenu(void)
         p = putnum(s, (unsigned long) i, 0);
         p = put(p, L" x ");
         putnum(p, (unsigned long) i, 0);
-        AppendMenuW(m, MF_STRING | flag(i == game.size, MF_CHECKED), (UINT) (C_SIZE + i), s);
+        AppendMenuW(m, MF_STRING, (UINT) (C_SIZE + i), s);
     }
     return m;
 }
 
-/*
- * The menu, kept short enough for a 240-line screen: the commands, with
- * the save strings and the options a level down.
- */
-static HMENU mainmenu(void)
+/* The game's commands, as far as Best Scores. */
+static void gameitems(HMENU m)
 {
-    HMENU m = CreatePopupMenu(), str = CreatePopupMenu(), o = CreatePopupMenu();
+    HMENU str = CreatePopupMenu();
 
     AppendMenuW(str, MF_STRING, C_COPY, L"Copy\tP");
     AppendMenuW(str, MF_STRING, C_PASTE, L"Paste");
-    AppendMenuW(o, MF_STRING | flag(opt.undo, MF_CHECKED), C_UNDOOK, L"Allow Undo");
-    AppendMenuW(o, MF_STRING | flag(opt.floating, MF_CHECKED), C_FLOAT, L"Floating Window\tF");
-    AppendMenuW(o, MF_STRING | flag(opt.ontop, MF_CHECKED) | flag(!opt.floating, MF_GRAYED),
-                C_ONTOP, L"Always on Top");
-    AppendMenuW(o, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(o, MF_STRING | flag(opt.scheme == S_GAME, MF_CHECKED), C_SCHEME + S_GAME,
-                L"Original Colors");
-    AppendMenuW(o, MF_STRING | flag(opt.scheme == S_BRIGHT, MF_CHECKED), C_SCHEME + S_BRIGHT,
-                L"Bright Colors");
-    AppendMenuW(o, MF_STRING | flag(opt.scheme == S_MONO, MF_CHECKED), C_SCHEME + S_MONO,
-                L"Black and White");
-
     AppendMenuW(m, MF_STRING, C_NEW, L"New Game\tN");
     AppendMenuW(m, MF_STRING, C_NUMBER, L"Game Number...");
     AppendMenuW(m, MF_POPUP, (UINT) sizemenu(), L"Board Size");
-    if (opt.undo)
-        AppendMenuW(m, MF_STRING | flag(!canundo, MF_GRAYED), C_UNDO, L"Undo\tU");
+    AppendMenuW(m, MF_STRING, C_UNDO, L"Undo\tU");
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_POPUP, (UINT) str, L"Save String");
-    AppendMenuW(m, MF_POPUP, (UINT) o, L"Options");
-    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_STRING, C_BEST, L"Best Scores...");
+}
+
+static HMENU optionsmenu(void)
+{
+    HMENU o = CreatePopupMenu();
+
+    AppendMenuW(o, MF_STRING, C_UNDOOK, L"Allow Undo");
+    AppendMenuW(o, MF_STRING, C_FLOAT, L"Floating Window\tF");
+    AppendMenuW(o, MF_STRING, C_ONTOP, L"Always on Top");
+    AppendMenuW(o, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(o, MF_STRING, C_MONO, L"Black and White\tC");
+    return o;
+}
+
+static void check(HMENU m, int c, int on)
+{
+    CheckMenuItem(m, (UINT) c, (UINT) (MF_BYCOMMAND | (on ? MF_CHECKED : MF_UNCHECKED)));
+}
+
+static void enable(HMENU m, int c, int on)
+{
+    EnableMenuItem(m, (UINT) c, (UINT) (MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED)));
+}
+
+/* Check and gray a menu's items (and its submenus') as things stand. */
+static void menustate(HMENU m)
+{
+    int i;
+
+    for (i = T89_MINSIZE; i <= T89_MAXSIZE; i++)
+        check(m, C_SIZE + i, i == game.size);
+    enable(m, C_UNDO, opt.undo && canundo);
+    check(m, C_UNDOOK, opt.undo);
+    check(m, C_FLOAT, opt.floating);
+    check(m, C_ONTOP, opt.ontop);
+    enable(m, C_ONTOP, opt.floating);
+    check(m, C_MONO, opt.mono);
+}
+
+/* The panel's menu bar: Game and Options. */
+static HMENU menubar(void)
+{
+    HMENU bar = CreateMenu(), g = CreatePopupMenu();
+
+    gameitems(g);
+    AppendMenuW(g, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(g, MF_STRING, C_ABOUT, L"About 2089...");
+    AppendMenuW(g, MF_STRING, C_EXIT, L"Exit\tQ");
+    AppendMenuW(bar, MF_POPUP, (UINT) g, L"Game");
+    AppendMenuW(bar, MF_POPUP, (UINT) optionsmenu(), L"Options");
+    return bar;
+}
+
+/*
+ * The menu that a tap on the board brings up, the floating window's only
+ * one: all of the menu bar's, kept short enough for a 240-line screen.
+ */
+static HMENU mainmenu(void)
+{
+    HMENU m = CreatePopupMenu();
+
+    gameitems(m);
+    AppendMenuW(m, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(m, MF_POPUP, (UINT) optionsmenu(), L"Options");
     AppendMenuW(m, MF_STRING, C_HELP, L"Help\t?");
     AppendMenuW(m, MF_STRING, C_ABOUT, L"About 2089...");
     AppendMenuW(m, MF_STRING, C_EXIT, L"Exit\tQ");
+    menustate(m);
     return m;
 }
 
@@ -1167,18 +1279,19 @@ static void setfloating(int on)
 
 static void command(int c)
 {
+    HMENU m;
+
     switch (c) {
     case C_NEW:
         if (mayend(L"Start a new game?"))
             deal(game.size, newseed(game.rng));
         break;
     case C_SIZEBTN:
-        if (button[1])
-            popbutton(sizemenu(), button[1]);
-        break;
-    case C_MENUBTN:
-        if (button[3])
-            popbutton(mainmenu(), button[3]);
+        if (button[1]) {
+            m = sizemenu();
+            menustate(m);
+            popbutton(m, button[1]);
+        }
         break;
     case C_UNDO:    undo(); break;
     case C_NUMBER:  asknumber(); break;
@@ -1197,15 +1310,16 @@ static void command(int c)
             SetWindowPos(mainwin, opt.ontop ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0,
                          SWP_NOMOVE | SWP_NOSIZE);
         break;
+    case C_MONO:
+        opt.mono = !opt.mono;
+        redraw();
+        break;
     case C_BEST:    showbest(); break;
     case C_HELP:    help(); break;
     case C_ABOUT:   showabout(); break;
     case C_EXIT:    PostMessageW(mainwin, WM_CLOSE, 0, 0); break;
     default:
-        if (c >= C_SCHEME && c < C_SCHEME + NSCHEMES) {
-            opt.scheme = c - C_SCHEME;
-            redraw();
-        } else if (c >= C_SIZE + T89_MINSIZE && c <= C_SIZE + T89_MAXSIZE) {
+        if (c >= C_SIZE + T89_MINSIZE && c <= C_SIZE + T89_MAXSIZE) {
             if (c - C_SIZE != game.size && mayend(L"Start a game of that size?"))
                 deal(c - C_SIZE, newseed(game.rng));
         }
@@ -1228,8 +1342,7 @@ static void key(WCHAR k)
     case L'p': copysave(); break;
     case L'?': help(); break;
     case L'c':
-        opt.scheme = (opt.scheme + 1) % NSCHEMES;
-        redraw();
+        command(C_MONO);
         break;
     case L'f': setfloating(!opt.floating); break;
     case L'q': PostMessageW(mainwin, WM_CLOSE, 0, 0); break;
@@ -1244,7 +1357,7 @@ static int onboard(int x, int y)
 
 static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
-    static const WCHAR *names[NBUTTONS] = { L"New", L"Size", L"Undo", L"Menu" };
+    static const WCHAR *names[NBUTTONS] = { L"New", L"Size", L"Undo" };
     PAINTSTRUCT ps;
     HDC dc;
     RECT r;
@@ -1252,6 +1365,8 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
     switch (msg) {
     case WM_CREATE:
+        barwin = cmdbar = NULL;                 /* layout makes this window's */
+        barw = barh = 0;
         for (i = 0; i < NBUTTONS; i++)
             button[i] = opt.floating ? NULL
                 : CreateWindowW(L"BUTTON", names[i], WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
@@ -1346,6 +1461,9 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
             MoveWindow(hwnd, r.left, r.top, r.right - r.left, r.bottom - r.top, TRUE);
         }
         return 0;
+    case WM_HELP:                               /* the caption's ? (floating) */
+        help();
+        return TRUE;
     case WM_CLOSE:
         save();
         DestroyWindow(hwnd);
@@ -1359,8 +1477,37 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 }
 
 /*
+ * The command bar's parent, across the top of the panel: what comes from
+ * the command bar goes to the game.  Its menus are checked and grayed as
+ * they open; the ? is help and the X closes 2089.
+ */
+static LRESULT CALLBACK barproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+{
+    switch (msg) {
+    case WM_INITMENUPOPUP:
+        if (cmdbar)
+            menustate(CommandBar_GetMenu(cmdbar, 0));
+        return 0;
+    case WM_COMMAND:
+        command(LOWORD(wp));
+        SetFocus(mainwin);
+        return 0;
+    case WM_HELP:
+        help();
+        return TRUE;
+    case WM_CLOSE:
+        PostMessageW(mainwin, WM_CLOSE, 0, 0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
+/*
  * The window, in the form opt.floating asks for: full screen above the
- * taskbar, borderless; or a small window with a caption and a close box.
+ * taskbar, borderless; or a small window with a caption, ? and X.  Full
+ * screen is a popup: a window that is neither popup nor child is an
+ * overlapped one, which the emulator (NT's window manager underneath)
+ * gives a caption whether asked or not.
  */
 static HWND makewindow(void)
 {
@@ -1370,10 +1517,11 @@ static HWND makewindow(void)
 
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
     if (opt.floating)
-        w = CreateWindowExW(0, CLASSNAME, L"2089", WS_POPUP | WS_CAPTION | WS_SYSMENU,
+        w = CreateWindowExW(WS_EX_CONTEXTHELP, CLASSNAME, L"2089",
+                            WS_POPUP | WS_CAPTION | WS_SYSMENU,
                             work.left, work.top, 200, 220, NULL, NULL, hinst, NULL);
     else
-        w = CreateWindowExW(0, CLASSNAME, L"2089", 0, work.left, work.top,
+        w = CreateWindowExW(0, CLASSNAME, L"2089", WS_POPUP, work.left, work.top,
                             work.right - work.left, work.bottom - work.top,
                             NULL, NULL, hinst, NULL);
     if (w == NULL)
@@ -1432,6 +1580,13 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
     wc.lpszClassName = CLASSNAME;
     if (!RegisterClassW(&wc))
         return 1;
+    wc.lpfnWndProc = barproc;
+    wc.hIcon = NULL;
+    wc.hbrBackground = (HBRUSH) (COLOR_BTNFACE + 1);
+    wc.lpszClassName = BARCLASS;
+    if (!RegisterClassW(&wc))
+        return 1;
+    InitCommonControls();
 
     load();
     labelfont = makefont(11, 0);

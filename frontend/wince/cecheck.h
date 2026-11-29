@@ -12,10 +12,20 @@
 #define W89_CECHECK_H
 
 #include <windows.h>
+#include <commctrl.h>
 
 /* CE's WinMain takes an LPWSTR command line; the desktop's, an LPSTR. */
 #define WinMain w89_winmain
 int WINAPI w89_winmain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show);
+
+/* The command bar, CE's alone (commctrl.h there), as the CE SDK has it. */
+#define CMDBAR_HELP 0x0001
+#define CMDBAR_OK   0x0002
+HWND WINAPI CommandBar_Create(HINSTANCE hInst, HWND hwndParent, int idCmdBar);
+BOOL WINAPI CommandBar_InsertMenubarEx(HWND hwndCB, HINSTANCE hInst, LPTSTR pszMenu, WORD iButton);
+BOOL WINAPI CommandBar_AddAdornments(HWND hwndCB, DWORD dwFlags, DWORD dwReserved);
+int WINAPI CommandBar_Height(HWND hwndCB);
+HMENU WINAPI CommandBar_GetMenu(HWND hwndCB, WORD iButton);
 
 /*
  * Words Microsoft's own headers (rpcndr.h, by way of windows.h) make

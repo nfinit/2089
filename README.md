@@ -154,23 +154,24 @@ Desktop_Tools, or log out and in again.
 
 ### Windows CE
 
-`frontend/wince` is 2089 for Windows CE 2.0 and later, made for the half-VGA
-(640 x 240) screens of handheld PCs such as the HP 620LX. Full screen, the board
-fills the screen above the taskbar, with tiles as wide as the screen makes them,
-and a panel beside it holds the score, the best score, the moves, and New, Size and
-Menu buttons. Options > Floating Window (or `f`) puts the board in a small window of
-its own instead, with square tiles and the score in its caption. You can drag that
-window about over other programs, and keep it on top of them with Options > Always
-on Top.
+`frontend/wince` is 2089 for Windows CE 2.0 and later, made for the half-VGA (640 x
+240) screens of handheld PCs such as the HP 620LX. Full screen, the board fills the
+screen above the taskbar, with tiles as wide as the screen makes them, and a panel
+beside it holds a command bar (Game and Options menus, with ? and X), the score, the
+best score, the moves, and New and Size buttons. Options > Floating Window (or `f`)
+puts the board in a small window of its own instead, with square tiles, and the
+score, ? and X in its caption. You can drag that window about over other programs,
+and keep it on top of them with Options > Always on Top.
 
 Play with the arrow keys (or the terminal frontends' keys), or drag the stylus
 across the board. Tap the board, or Alt+tap, for the menu. Undo is off unless
 Options > Allow Undo is checked. The game, the options and the best score for each
 size are kept in the registry (`HKEY_CURRENT_USER\Software\2089`), so 2089 carries
 on where it left off. Save strings go to and from other 2089s through the clipboard
-(Save String > Copy and Paste). Colors are the original's on screens with 256
-colors or more, and black and white on grey ones. Options > Bright Colors uses
-web-safe colors instead, for a 256-color screen that runs the original's together.
+(Save String > Copy and Paste). Tiles are raised out of the board with CE's own 3D
+edges, in shades of their colors, as `xm2089`'s are with Motif's: the original's
+colors, and past 2048 ours. Grey screens get black and white (Options > Black and
+White, or `c`).
 
 Build it with Visual C++ 6.0 and the Windows CE Toolkit, with the H/PC 2.0 SDK:
 
