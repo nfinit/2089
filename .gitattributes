@@ -1,0 +1,4 @@
+# VC++ 6 reads its project files only with CRLF line endings.
+*.dsp text eol=crlf
+*.dsw text eol=crlf
+*.ico binary

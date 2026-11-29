@@ -1,0 +1,23 @@
+/*
+ * wince.rc - resources for the Windows CE frontend: the icon, and the Game
+ * Number dialog (small enough for a 240-line screen).
+ *
+ * Author: Claude Opus 5.5 (claude-opus-5-5), November 2026.
+ * MIT License; see LICENSE.
+ */
+
+#include <windows.h>
+#include "resource.h"
+
+IDI_2089 ICON "2089.ico"
+
+IDD_NUMBER DIALOG 0, 0, 150, 60
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Game Number"
+FONT 8, "Tahoma"
+BEGIN
+    LTEXT           "Game number, 0 to 4294967295:", -1, 6, 6, 138, 10
+    EDITTEXT        IDC_NUMBER, 6, 18, 138, 13, ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK", IDOK, 38, 40, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 94, 40, 50, 14
+END

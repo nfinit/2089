@@ -10,6 +10,7 @@ Gabriele Cirulli's [2048](https://github.com/gabrielecirulli/2048) is a famously
 - Universal line-mode TUI for dumb/unsupported terminals and teletypes
 - Basic mono/color X11 GUI
 - Mono/color X11/Motif 2.x GUI with optional CDE integration
+- Windows CE (H/PC) GUI, full screen or in a floating window
 
 Testing for TUI clients performed on both Linux and AIX 4.3 with Ericom PowerTerm 525 clients, X11 clients thus far tested on AIX 4.3 only.
 
@@ -150,6 +151,39 @@ make x11 install install-cde PREFIX=$HOME
 or for every user, as root: `make x11 install install-cde DTDIR=/etc/dt/appconfig DTLANG=/C`.
 Then choose Reload Actions and Reload Applications in Application Manager's
 Desktop_Tools, or log out and in again.
+
+### Windows CE
+
+`frontend/wince` is 2089 for Windows CE 2.0 and later, made for the half-VGA
+(640 x 240) screens of handheld PCs such as the HP 620LX. Full screen, the board
+fills the screen above the taskbar, with tiles as wide as the screen makes them,
+and a panel beside it holds the score, the best score, the moves, and New, Size and
+Menu buttons. Options > Floating Window (or `f`) puts the board in a small window of
+its own instead, with square tiles and the score in its caption. You can drag that
+window about over other programs, and keep it on top of them with Options > Always
+on Top.
+
+Play with the arrow keys (or the terminal frontends' keys), or drag the stylus
+across the board. Tap the board, or Alt+tap, for the menu. Undo is off unless
+Options > Allow Undo is checked. The game, the options and the best score for each
+size are kept in the registry (`HKEY_CURRENT_USER\Software\2089`), so 2089 carries
+on where it left off. Save strings go to and from other 2089s through the clipboard
+(Save String > Copy and Paste). Colors are the original's on screens with 256
+colors or more, and black and white on grey ones. Options > Bright Colors uses
+web-safe colors instead, for a 256-color screen that runs the original's together.
+
+Build it with Visual C++ 6.0 and the Windows CE Toolkit, with the H/PC 2.0 SDK:
+
+1. Copy `2089.c`, `2089.h`, `rng89.c`, `rng89.h` and `frontend/wince` to the
+   build machine, keeping them where they are relative to each other.
+2. Open `frontend\wince\2089.dsw`, and choose the configuration for the device:
+   `Win32 (WCE SH3) Release` for SH3 machines (the HP 620LX), `Win32 (WCE MIPS)
+   Release` for MIPS ones, or `Win32 (WCE x86em)` for the emulator.
+3. Build, and copy `2089.exe` (for SH3, from `WCESH3Rel`) to the device.
+
+`make strict-wince` compiles the frontend against desktop Win32 headers with
+mingw-w64 (`i686-w64-mingw32-gcc`) as a check on C89 and types. It says nothing
+about what Windows CE has, so only the CE build is a real test.
 
 ## Other C implementations of 2048
 
