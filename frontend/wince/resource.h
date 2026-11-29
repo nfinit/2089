@@ -13,7 +13,7 @@
  * every copy taken to the build machine, so that the program on the
  * device says which source it came from.
  */
-#define W89_BUILD 12
+#define W89_BUILD 13
 
 #define IDI_2089    101
 #define IDD_NUMBER  102

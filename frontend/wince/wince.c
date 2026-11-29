@@ -56,6 +56,9 @@
 #ifndef WM_SETTINGCHANGE
 #define WM_SETTINGCHANGE 0x001A
 #endif
+#ifndef SWP_FRAMECHANGED
+#define SWP_FRAMECHANGED 0x0020
+#endif
 #ifndef WS_EX_CAPTIONOKBTN
 #define WS_EX_CAPTIONOKBTN 0x80000000L
 #endif
@@ -1730,31 +1733,42 @@ static LRESULT CALLBACK barproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 /*
  * The window, in the form opt.floating asks for: full screen above the
- * taskbar, borderless; or a small window with a caption, OK (back to
- * full screen) and X.  Full
- * screen is a popup: a window that is neither popup nor child is an
- * overlapped one, which the emulator (NT's window manager underneath)
- * gives a caption whether asked or not.
+ * taskbar, borderless; or a small window with a caption, OK (back to full
+ * screen) and X.
+ *
+ * Both are overlapped windows (neither popup nor child), as CE programs'
+ * main windows are: the taskbar gives a button to those and not to popups.
+ * Full screen is made as Palmweaver's main window is, with no style and
+ * CW_USEDEFAULT, which has no caption on a device.  The emulator gives an
+ * overlapped window a caption whatever it asks for (NT's window manager is
+ * underneath), so a caption that turns up anyway is taken off, and the
+ * window is then put above the taskbar.
  */
 static HWND makewindow(void)
 {
     RECT work;
     HWND w;
     HICON icon;
+    LONG style;
 
     workarea(&work);
     if (opt.floating)
-        w = CreateWindowExW(WS_EX_CAPTIONOKBTN, CLASSNAME, L"2089",
-                            WS_POPUP | WS_CAPTION | WS_SYSMENU,
+        w = CreateWindowExW(WS_EX_CAPTIONOKBTN, CLASSNAME, L"2089", WS_CAPTION | WS_SYSMENU,
                             work.left, work.top, 200, 220, NULL, NULL, hinst, NULL);
     else
-        w = CreateWindowExW(0, CLASSNAME, L"2089", WS_POPUP, work.left, work.top,
-                            work.right - work.left, work.bottom - work.top,
-                            NULL, NULL, hinst, NULL);
+        w = CreateWindowExW(0, CLASSNAME, L"2089", 0, CW_USEDEFAULT, CW_USEDEFAULT,
+                            CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, hinst, NULL);
     if (w == NULL)
         return NULL;
     if (opt.floating)
         fitfloat(w);
+    else {
+        style = GetWindowLongW(w, GWL_STYLE);
+        if (style & WS_CAPTION)
+            SetWindowLongW(w, GWL_STYLE, style & ~(LONG) WS_CAPTION);
+        SetWindowPos(w, NULL, work.left, work.top, work.right - work.left,
+                     work.bottom - work.top, SWP_NOZORDER | SWP_FRAMECHANGED);
+    }
     layout(w);
     icon = (HICON) LoadImageW(hinst, MAKEINTRESOURCEW(IDI_2089), IMAGE_ICON, 16, 16, 0);
     if (icon)
