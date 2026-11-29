@@ -260,6 +260,10 @@ SOURCE=2089.ico
 # End Source File
 # Begin Source File
 
+SOURCE=toolbar.bmp
+# End Source File
+# Begin Source File
+
 SOURCE=wince.rc
 # End Source File
 # End Group

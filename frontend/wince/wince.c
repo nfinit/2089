@@ -7,12 +7,14 @@
  *   - Full screen (the default): the board fills the screen above the
  *     taskbar, its tiles as wide as the screen makes them (about 100 x 48
  *     pixels on a 640 x 240 screen), with a panel beside it: a command bar
- *     (Game and Options menus, ? and X), the score, the best score for the
- *     board size and the moves, a line or two about the game, and New,
- *     Size and Undo (if allowed) buttons.
+ *     (Game and Options menus, a button to float the board, ? and X), the
+ *     score, the best score for the board size, the moves and the game's
+ *     number, a line or two about the game, and New, Size and Undo (if
+ *     allowed) buttons.
  *   - A floating window: square tiles in a small captioned window, which
  *     can be dragged about over other programs (and kept on top of them,
- *     Options > Always on Top).  The score is in the caption, with ? and X.
+ *     Options > Always on Top).  The score is in the caption, with OK (back to
+ *     full screen) and X.
  *
  * Play with the arrow keys (or w a s d, h j k l, 8 4 2 6), or drag the
  * stylus across the board.  A tap on the board (or Alt+tap anywhere, or
@@ -54,30 +56,37 @@
 #ifndef WM_SETTINGCHANGE
 #define WM_SETTINGCHANGE 0x001A
 #endif
-#ifndef WS_EX_CONTEXTHELP
-#define WS_EX_CONTEXTHELP 0x00000400L
+#ifndef WS_EX_CAPTIONOKBTN
+#define WS_EX_CAPTIONOKBTN 0x80000000L
 #endif
 
 #define CLASSNAME L"2089"
 #define BARCLASS  L"2089Bar"
 #define REGKEY    L"Software\\2089"
 
-/* Commands: the panel's buttons and the menu's items. */
-#define C_NEW     1
-#define C_SIZEBTN 2             /* the Size button: the size menu */
-#define C_UNDO    3
-#define C_NUMBER  5
-#define C_COPY    6
-#define C_PASTE   7
-#define C_UNDOOK  8             /* Allow Undo */
-#define C_FLOAT   9
-#define C_ONTOP   10
-#define C_BEST    11
-#define C_HELP    12
-#define C_ABOUT   13
-#define C_EXIT    14
-#define C_MONO    15
-#define C_SIZE    30            /* + board size */
+/*
+ * Commands: the panel's buttons and the menu's items.  Clear of IDOK and
+ * IDCANCEL (1 and 2): the floating window's caption sends IDOK for its OK.
+ */
+#define C_NEW     101
+#define C_SIZEBTN 102           /* the Size button: the size menu */
+#define C_UNDO    103
+#define C_NUMBER  105
+#define C_COPY    106
+#define C_PASTE   107
+#define C_UNDOOK  108           /* Allow Undo */
+#define C_FLOAT   109
+#define C_ONTOP   110
+#define C_BEST    111
+#define C_HELP    112
+#define C_ABOUT   113
+#define C_EXIT    114
+#define C_MONO    115
+#define C_SIZE    130           /* + board size */
+
+/* Posted to switch between full screen and floating, after whatever asked
+   (the command bar's own button, say) is done with the window. */
+#define W89_FLOAT (WM_USER + 1)
 
 #define NBUTTONS 3              /* New, Size, Undo: C_NEW + i */
 
@@ -125,6 +134,28 @@ static HBITMAP membmp, oldbmp;
 static int memw, memh;
 static HFONT tilefont[12];      /* for tile text, by its length */
 static HFONT labelfont, valuefont;
+
+/*
+ * What memdc holds, so that a move redraws only what it changed.  whole
+ * says it must all be drawn again (a new layout, a new scheme); drawn[] is
+ * the tile each cell shows there.  Each tile up to NTILES - 1 (and the
+ * empty cell, 0) is drawn once into a strip in tiledc, and copied from
+ * there: a copy is all a tile costs after it first appears.
+ */
+static int whole = 1;
+static DWORD lastpaint;         /* GetTickCount at the last WM_PAINT */
+#define PAINTGAP 50             /* ms: paint at once if it's been this long */
+static int drawn[T89_CELLS];
+static HDC tiledc;
+static HBITMAP tilebmp, oldtilebmp;
+static int tilew, tileh;
+static char tileready[NTILES];
+
+/* Brushes, kept: making and deleting one per rectangle is slow on a device. */
+#define NBRUSHES 64
+static COLORREF brushcolor[NBRUSHES];
+static HBRUSH brush[NBRUSHES];
+static int nbrushes;
 
 /* The stylus. */
 static int dragging, dragged, downx, downy;
@@ -432,11 +463,29 @@ static HFONT fontfor(HDC dc, int len)
 static void fill(HDC dc, int x, int y, int w, int h, COLORREF c)
 {
     RECT r;
-    HBRUSH b = CreateSolidBrush(c);
+    HBRUSH b = NULL;
+    int i;
 
+    for (i = 0; i < nbrushes && b == NULL; i++)
+        if (brushcolor[i] == c)
+            b = brush[i];
+    if (b == NULL && nbrushes < NBRUSHES && (b = CreateSolidBrush(c)) != NULL) {
+        brushcolor[nbrushes] = c;
+        brush[nbrushes++] = b;
+    }
     SetRect(&r, x, y, x + w, y + h);
-    FillRect(dc, &r, b);
-    DeleteObject(b);
+    if (b)
+        FillRect(dc, &r, b);
+    else if ((b = CreateSolidBrush(c)) != NULL) {     /* every slot taken */
+        FillRect(dc, &r, b);
+        DeleteObject(b);
+    }
+}
+
+static void dropbrushes(void)
+{
+    while (nbrushes > 0)
+        DeleteObject(brush[--nbrushes]);
 }
 
 static void syscolor(HDC dc, int x, int y, int w, int h, int which)
@@ -512,6 +561,7 @@ static void drawtile(HDC dc, int x, int y, int exp)
 {
     int t = exp > NTILES ? NTILES - 1 : exp - 1, len, thin, thick, w;
     COLORREF ink;
+    HFONT was;
     WCHAR s[12];
     RECT r;
 
@@ -541,36 +591,61 @@ static void drawtile(HDC dc, int x, int y, int exp)
         ink = WHITE;
     }
     len = tiletext(s, exp);
-    SelectObject(dc, fontfor(dc, len));
+    was = (HFONT) SelectObject(dc, fontfor(dc, len));
     SetTextColor(dc, ink);
     SetRect(&r, x, y, x + cw, y + ch);
     DrawTextW(dc, s, len, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    SelectObject(dc, was);              /* so that the font can go later */
+}
+
+/* A tile into memdc at x, y: from the strip, drawing it there first if
+   it isn't yet; tiles past the strip, drawn each time. */
+static void puttile(int x, int y, int exp)
+{
+    if (exp >= NTILES || tiledc == NULL) {
+        drawtile(memdc, x, y, exp);
+        return;
+    }
+    if (!tileready[exp]) {
+        drawtile(tiledc, exp * cw, 0, exp);
+        tileready[exp] = 1;
+    }
+    BitBlt(memdc, x, y, cw, ch, tiledc, exp * cw, 0, SRCCOPY);
+}
+
+/* Where cell i is. */
+static void cellrect(int i, RECT *r)
+{
+    r->left = boardrc.left + gap + i % game.size * (cw + gap);
+    r->top = boardrc.top + gap + i / game.size * (ch + gap);
+    r->right = r->left + cw;
+    r->bottom = r->top + ch;
 }
 
 /* The board, in a sunken frame around it. */
 static void drawboard(HDC dc)
 {
-    int r, c;
+    RECT r;
+    int i;
 
     sysedge(dc, boardrc.left - FRAME, boardrc.top - FRAME,
             boardrc.right - boardrc.left + 2 * FRAME, boardrc.bottom - boardrc.top + 2 * FRAME);
     fill(dc, boardrc.left, boardrc.top, boardrc.right - boardrc.left,
          boardrc.bottom - boardrc.top, opt.mono ? GREY : GAMEBOARD);
-    for (r = 0; r < game.size; r++)
-        for (c = 0; c < game.size; c++)
-            drawtile(dc, boardrc.left + gap + c * (cw + gap),
-                     boardrc.top + gap + r * (ch + gap), game.cell[r * game.size + c]);
+    for (i = 0; i < game.size * game.size; i++) {
+        cellrect(i, &r);
+        puttile(r.left, r.top, game.cell[i]);
+        drawn[i] = game.cell[i];
+    }
 }
 
 /* A sunken field with a number in it, right-aligned. */
-static void field(HDC dc, int x, int y, int w, int h, unsigned long n)
+static void field(HDC dc, int x, int y, int w, int h, const WCHAR *s)
 {
-    WCHAR s[16];
     RECT r;
 
     fill(dc, x, y, w, h, WHITE);
     sysedge(dc, x, y, w, h);
-    putnum(s, n, 1);
     SetRect(&r, x + 2, y + 1, x + w - 5, y + h - 1);
     SelectObject(dc, valuefont);
     SetTextColor(dc, BLACK);
@@ -589,16 +664,11 @@ static int over(void)
     return t89_over(&game);
 }
 
-/* What to say about the game: on the panel, or in short in the caption. */
-static void about(WCHAR *line1, WCHAR *line2)
+/* What to say about the game, under its numbers on the panel. */
+static void about(WCHAR *line)
 {
-    WCHAR *p;
+    WCHAR *p = line;
 
-    if (known)
-        putnum(put(line1, L"Game "), number, 0);
-    else
-        put(line1, L"A game from a save string");
-    p = line2;
     if (note)
         p = put(p, note);
     else if (over())
@@ -606,71 +676,142 @@ static void about(WCHAR *line1, WCHAR *line2)
                 : L"No moves left. Tap New for another game.");
     else if (game.moves == 0)
         p = put(p, L"Arrow keys, or drag across the board, to play. Tap the board for the menu.");
+    else if (!known)
+        p = put(p, L"A game from a save string.");
     *p = 0;
 }
 
 static int buttontop(void);
 
-static void drawpanel(HDC dc)
+/*
+ * The panel under its command bar: the score, the best score, the moves
+ * and the game's number in sunken fields (the number empty for a game from
+ * a save string), then what there is to say about the game.  All of it if
+ * all is set; otherwise only the fields and the status text that changed
+ * since it was last drawn, each part drawn marked for painting.  Text is
+ * slow to draw on a device, and a move changes two or three fields.
+ */
+static void drawpanel(HDC dc, int all)
 {
-    static const WCHAR *label[3] = { L"Score", L"Best", L"Moves" };
-    unsigned long value[3];
-    WCHAR line1[64], line2[96];
+    static const WCHAR *label[4] = { L"Score", L"Best", L"Moves", L"Game" };
+    static WCHAR shown[4][16], shownline[96];
+    WCHAR value[4][16], line[96];
     RECT r;
-    int i, x = panelx + PM, w = width - panelx - 2 * PM, top = barh + 4;
+    HFONT was;
+    int i, j, x = panelx + PM, w = width - panelx - 2 * PM, top = barh + 4;
 
-    value[0] = game.score;
-    value[1] = bestscore[game.size] > game.score ? bestscore[game.size] : game.score;
-    value[2] = game.moves;
+    putnum(value[0], game.score, 1);
+    putnum(value[1], bestscore[game.size] > game.score ? bestscore[game.size] : game.score, 1);
+    putnum(value[2], game.moves, 1);
+    value[3][0] = 0;
+    if (known)
+        putnum(value[3], number, 0);
+    about(line);
+    was = (HFONT) SelectObject(dc, labelfont);
     SetBkMode(dc, TRANSPARENT);
-    for (i = 0; i < 3; i++) {
+    if (all)
+        syscolor(dc, panelx, barh, width - panelx, height - barh, COLOR_BTNFACE);
+    for (i = 0; i < 4; i++) {
+        if (all) {
+            SelectObject(dc, labelfont);
+            SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
+            SetRect(&r, x, top + i * PROW, x + PLABEL, top + i * PROW + PFIELD);
+            DrawTextW(dc, label[i], -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        } else {
+            for (j = 0; value[i][j] && value[i][j] == shown[i][j]; j++)
+                ;
+            if (value[i][j] == shown[i][j])
+                continue;
+        }
+        field(dc, x + PLABEL, top + i * PROW, w - PLABEL, PFIELD, value[i]);
+        put(shown[i], value[i]);
+        if (!all) {
+            SetRect(&r, x + PLABEL, top + i * PROW, x + w, top + i * PROW + PFIELD);
+            InvalidateRect(mainwin, &r, FALSE);
+        }
+    }
+    for (j = 0; line[j] && line[j] == shownline[j]; j++)
+        ;
+    if (all || line[j] != shownline[j]) {
+        SetRect(&r, x, top + 4 * PROW + 2, x + w, buttontop() - 4);
+        if (!all) {
+            syscolor(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, COLOR_BTNFACE);
+            InvalidateRect(mainwin, &r, FALSE);
+        }
         SelectObject(dc, labelfont);
         SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
-        SetRect(&r, x, top + i * PROW, x + PLABEL, top + i * PROW + PFIELD);
-        DrawTextW(dc, label[i], -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
-        field(dc, x + PLABEL, top + i * PROW, w - PLABEL, PFIELD, value[i]);
+        DrawTextW(dc, line, -1, &r, DT_LEFT | DT_WORDBREAK);
+        put(shownline, line);
     }
-    about(line1, line2);
-    SelectObject(dc, labelfont);
-    SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
-    SetRect(&r, x, top + 3 * PROW + 2, x + w, top + 3 * PROW + 16);
-    DrawTextW(dc, line1, -1, &r, DT_LEFT | DT_SINGLELINE);
-    SetRect(&r, x, top + 3 * PROW + 18, x + w, buttontop() - 4);
-    DrawTextW(dc, line2, -1, &r, DT_LEFT | DT_WORDBREAK);
+    SelectObject(dc, was);
 }
 
-/* The client area, into memdc.  Its own font goes back afterwards, so
-   that ours can be deleted (Windows won't delete a font in use). */
+/* The whole client area, into memdc. */
 static void render(void)
 {
-    HFONT was = (HFONT) SelectObject(memdc, labelfont);
-
     syscolor(memdc, 0, 0, width, height, COLOR_BTNFACE);
     SetBkMode(memdc, TRANSPARENT);
     drawboard(memdc);
     if (!opt.floating)
-        drawpanel(memdc);
-    SelectObject(memdc, was);
+        drawpanel(memdc, 1);
+    whole = 0;
 }
 
 /* The caption: the score in it when floating, where the panel isn't. */
 static void caption(void)
 {
+    static WCHAR last[48];
+    static HWND lastwin;
     WCHAR s[48], *p = s;
+    int i;
 
     if (opt.floating) {
         p = put(p, over() ? L"Over: " : justwon ? L"2048! " : L"2089: ");
         putnum(p, game.score, 1);
     } else
         put(p, L"2089");
+    /* only when it changes: the taskbar redraws its button each time */
+    for (i = 0; s[i] && s[i] == last[i]; i++)
+        ;
+    if (s[i] == last[i] && lastwin == mainwin)
+        return;
+    put(last, s);
+    lastwin = mainwin;
     SetWindowTextW(mainwin, s);
 }
 
+/*
+ * Show the game as it now stands: the cells that changed and the panel's
+ * changed parts into memdc, and those parts of the window painted.
+ */
 static void redraw(void)
 {
+    RECT r;
+    int i;
+
     caption();
-    InvalidateRect(mainwin, NULL, FALSE);
-    UpdateWindow(mainwin);
+    if (whole || memdc == NULL) {
+        whole = 1;
+        InvalidateRect(mainwin, NULL, FALSE);
+        return;
+    }
+    for (i = 0; i < game.size * game.size; i++)
+        if (drawn[i] != game.cell[i]) {
+            cellrect(i, &r);
+            puttile(r.left, r.top, game.cell[i]);
+            drawn[i] = game.cell[i];
+            InvalidateRect(mainwin, &r, FALSE);
+        }
+    if (!opt.floating)
+        drawpanel(memdc, 0);
+    /*
+     * Paint now if the last paint was long enough ago, so that keys
+     * pressed in a hurry show as they go, a frame at least every PAINTGAP
+     * milliseconds, instead of all at the end; keys faster than that are
+     * played meanwhile, and the next paint catches up.
+     */
+    if (GetTickCount() - lastpaint >= PAINTGAP)
+        UpdateWindow(mainwin);
 }
 
 /* ------------------------------------------------------------ layout */
@@ -735,6 +876,8 @@ static HMENU menubar(void);
  */
 static void makebar(HWND hwnd)
 {
+    static const TBBUTTON zero;
+    TBBUTTON tb[2];
     int w = width - panelx;
 
     if (barwin && barw == w)
@@ -749,6 +892,16 @@ static void makebar(HWND hwnd)
         return;
     }
     CommandBar_InsertMenubarEx(cmdbar, NULL, (LPTSTR) menubar(), 0);
+    /* after the menus, a gap, and a button to float the board in a window */
+    tb[0] = zero;
+    tb[0].fsStyle = TBSTYLE_SEP;
+    tb[0].iBitmap = 6;
+    tb[1] = zero;
+    tb[1].iBitmap = CommandBar_AddBitmap(cmdbar, hinst, IDB_TOOLBAR, 1, 0, 0);
+    tb[1].idCommand = C_FLOAT;
+    tb[1].fsState = TBSTATE_ENABLED;
+    tb[1].fsStyle = TBSTYLE_BUTTON;
+    CommandBar_AddButtons(cmdbar, 2, tb);
     CommandBar_AddAdornments(cmdbar, CMDBAR_HELP, 0);
     barw = w;
     barh = CommandBar_Height(cmdbar);
@@ -764,7 +917,7 @@ static void layout(HWND hwnd)
 {
     RECT rc;
     HDC dc;
-    int n = game.size, ax, ay, aw, ah, bw, bh, pw;
+    int n = game.size, ax, ay, aw, ah, bw, bh, pw, i;
 
     GetClientRect(hwnd, &rc);
     width = rc.right - rc.left;
@@ -798,6 +951,7 @@ static void layout(HWND hwnd)
     boardrc.right = boardrc.left + bw;
     boardrc.bottom = boardrc.top + bh;
     dropfonts();
+    whole = 1;
     if (memdc == NULL || memw != width || memh != height) {
         dc = GetDC(hwnd);
         if (memdc == NULL)
@@ -812,11 +966,57 @@ static void layout(HWND hwnd)
         memh = height;
         ReleaseDC(hwnd, dc);
     }
+    if (memdc && (tiledc == NULL || tilew != cw * NTILES || tileh != ch)) {
+        if (tiledc == NULL) {
+            tiledc = CreateCompatibleDC(memdc);
+            if (tiledc)
+                SetBkMode(tiledc, TRANSPARENT);
+        }
+        if (tilebmp) {
+            SelectObject(tiledc, oldtilebmp);
+            DeleteObject(tilebmp);
+        }
+        tilew = cw * NTILES;
+        tileh = ch;
+        dc = GetDC(hwnd);
+        tilebmp = tiledc ? CreateCompatibleBitmap(dc, tilew, tileh) : NULL;
+        ReleaseDC(hwnd, dc);
+        if (tilebmp)
+            oldtilebmp = (HBITMAP) SelectObject(tiledc, tilebmp);
+        else if (tiledc) {
+            DeleteDC(tiledc);           /* no strip: tiles are drawn each time */
+            tiledc = NULL;
+        }
+    }
+    for (i = 0; i < NTILES; i++)
+        tileready[i] = 0;
     if (!opt.floating) {
         makebar(hwnd);
         placebuttons();
         sizelabel();
     }
+}
+
+/*
+ * The screen less the taskbar.  SPI_GETWORKAREA should be that, but on a
+ * device (an HP 620LX) the floating window it placed came down over the
+ * taskbar, so the taskbar (HHTaskBar, along the bottom on an H/PC) is
+ * measured too and the lower of the two edges wins.
+ */
+static void workarea(RECT *work)
+{
+    RECT tb;
+    HWND bar;
+
+    if (!SystemParametersInfoW(SPI_GETWORKAREA, 0, work, 0)) {
+        work->left = work->top = 0;
+        work->right = GetSystemMetrics(SM_CXSCREEN);
+        work->bottom = GetSystemMetrics(SM_CYSCREEN);
+    }
+    bar = FindWindowW(L"HHTaskBar", NULL);
+    if (bar && GetWindowRect(bar, &tb) && tb.top > work->top && tb.top < work->bottom
+        && tb.bottom >= work->bottom - 2)
+        work->bottom = tb.top;
 }
 
 /* The floating window, sized to its board and kept on the screen. */
@@ -827,7 +1027,7 @@ static void fitfloat(HWND hwnd)
 
     GetWindowRect(hwnd, &win);
     GetClientRect(hwnd, &cli);
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    workarea(&work);
     w = side + (win.right - win.left) - (cli.right - cli.left);
     h = side + (win.bottom - win.top) - (cli.bottom - cli.top);
     x = opt.x >= 0 ? opt.x : work.right - w - 8;
@@ -1010,7 +1210,7 @@ static void center(HWND dlg)
     int w, h;
 
     GetWindowRect(dlg, &r);
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    workarea(&work);
     w = r.right - r.left;
     h = r.bottom - r.top;
     SetWindowPos(dlg, NULL, work.left + (work.right - work.left - w) / 2,
@@ -1100,18 +1300,27 @@ static void showbest(void)
     MessageBoxW(mainwin, s, L"2089", MB_OK);
 }
 
+/*
+ * Help, from ? (on the command bar), the menu or the ? key.  In the
+ * floating window, which has no command bar, it says how to get back to
+ * full screen.
+ */
 static void help(void)
 {
-    MessageBoxW(mainwin,
-        L"Slide the tiles with the arrow keys, or drag the stylus across the "
-        L"board. Two tiles of the same number merge into one. Reach 2048 to "
-        L"win; you can keep going.\n\n"
-        L"Tap the board (or Alt+tap, or Space) for the menu.\n\n"
-        L"Keys: arrows, or W A S D, H J K L, 8 4 2 6\n"
-        L"N  new game     U  undo (if allowed)\n"
-        L"P  copy the save string     C  black and white\n"
-        L"F  floating window     Q  quit",
-        L"2089 Help", MB_OK);
+    WCHAR s[640], *p = s;
+
+    p = put(p, L"Slide the tiles with the arrow keys, or drag the stylus across the "
+               L"board. Two tiles of the same number merge into one. Reach 2048 to "
+               L"win; you can keep going.\n\n"
+               L"Tap the board (or Alt+tap, or Space) for the menu.");
+    if (opt.floating)
+        p = put(p, L" To play full screen again, tap OK (or press F).");
+    put(p, L"\n\n"
+           L"Keys: arrows, or W A S D, H J K L, 8 4 2 6\n"
+           L"N  new game     U  undo (if allowed)\n"
+           L"P  copy the save string     C  black and white\n"
+           L"F  floating window or full screen     Q  quit");
+    MessageBoxW(mainwin, s, L"2089 Help", MB_OK);
 }
 
 static void showabout(void)
@@ -1280,6 +1489,7 @@ static void setfloating(int on)
 static void command(int c)
 {
     HMENU m;
+    int i;
 
     switch (c) {
     case C_NEW:
@@ -1299,11 +1509,12 @@ static void command(int c)
     case C_PASTE:   pastesave(); break;
     case C_UNDOOK:
         opt.undo = !opt.undo;
+        whole = 1;                      /* the status text's room changes */
         if (!opt.floating)
             placebuttons();
         redraw();
         break;
-    case C_FLOAT:   setfloating(!opt.floating); break;
+    case C_FLOAT:   PostMessageW(mainwin, W89_FLOAT, 0, 0); break;
     case C_ONTOP:
         opt.ontop = !opt.ontop;
         if (opt.floating)
@@ -1312,6 +1523,9 @@ static void command(int c)
         break;
     case C_MONO:
         opt.mono = !opt.mono;
+        for (i = 0; i < NTILES; i++)
+            tileready[i] = 0;
+        whole = 1;
         redraw();
         break;
     case C_BEST:    showbest(); break;
@@ -1344,7 +1558,7 @@ static void key(WCHAR k)
     case L'c':
         command(C_MONO);
         break;
-    case L'f': setfloating(!opt.floating); break;
+    case L'f': command(C_FLOAT); break;
     case L'q': PostMessageW(mainwin, WM_CLOSE, 0, 0); break;
     case L' ': popup(mainmenu(), boardrc.left, boardrc.top); break;
     }
@@ -1384,8 +1598,12 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_PAINT:
         dc = BeginPaint(hwnd, &ps);
         if (memdc) {
-            render();
-            BitBlt(dc, 0, 0, width, height, memdc, 0, 0, SRCCOPY);
+            if (whole)
+                render();
+            lastpaint = GetTickCount();
+            BitBlt(dc, ps.rcPaint.left, ps.rcPaint.top, ps.rcPaint.right - ps.rcPaint.left,
+                   ps.rcPaint.bottom - ps.rcPaint.top, memdc, ps.rcPaint.left,
+                   ps.rcPaint.top, SRCCOPY);
         }
         EndPaint(hwnd, &ps);
         return 0;
@@ -1424,6 +1642,8 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
                     play(dx < 0 ? T89_LEFT : T89_RIGHT);
                 else
                     play(dy < 0 ? T89_UP : T89_DOWN);
+                /* at once: a stylus still moving would hold WM_PAINT off */
+                UpdateWindow(hwnd);
             }
         }
         return 0;
@@ -1436,6 +1656,11 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         }
         return 0;
     case WM_COMMAND:
+        if (LOWORD(wp) == IDOK) {               /* the floating window's OK */
+            if (opt.floating)
+                command(C_FLOAT);
+            return 0;
+        }
         if (lp != 0 && HIWORD(wp) != BN_CLICKED)
             return 0;
         command(LOWORD(wp));
@@ -1457,13 +1682,14 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_SETTINGCHANGE:
         if (!opt.floating && hwnd == mainwin) {
-            SystemParametersInfoW(SPI_GETWORKAREA, 0, &r, 0);
+            workarea(&r);
             MoveWindow(hwnd, r.left, r.top, r.right - r.left, r.bottom - r.top, TRUE);
         }
         return 0;
-    case WM_HELP:                               /* the caption's ? (floating) */
-        help();
-        return TRUE;
+    case W89_FLOAT:
+        if (hwnd == mainwin)
+            setfloating(!opt.floating);
+        return 0;
     case WM_CLOSE:
         save();
         DestroyWindow(hwnd);
@@ -1504,7 +1730,8 @@ static LRESULT CALLBACK barproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
 /*
  * The window, in the form opt.floating asks for: full screen above the
- * taskbar, borderless; or a small window with a caption, ? and X.  Full
+ * taskbar, borderless; or a small window with a caption, OK (back to
+ * full screen) and X.  Full
  * screen is a popup: a window that is neither popup nor child is an
  * overlapped one, which the emulator (NT's window manager underneath)
  * gives a caption whether asked or not.
@@ -1515,9 +1742,9 @@ static HWND makewindow(void)
     HWND w;
     HICON icon;
 
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    workarea(&work);
     if (opt.floating)
-        w = CreateWindowExW(WS_EX_CONTEXTHELP, CLASSNAME, L"2089",
+        w = CreateWindowExW(WS_EX_CAPTIONOKBTN, CLASSNAME, L"2089",
                             WS_POPUP | WS_CAPTION | WS_SYSMENU,
                             work.left, work.top, 200, 220, NULL, NULL, hinst, NULL);
     else
@@ -1538,6 +1765,12 @@ static HWND makewindow(void)
 
 static void cleanup(void)
 {
+    if (tiledc) {
+        SelectObject(tiledc, oldtilebmp);
+        DeleteObject(tilebmp);
+        DeleteDC(tiledc);
+    }
+    dropbrushes();
     dropfonts();
     if (labelfont)
         DeleteObject(labelfont);

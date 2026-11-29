@@ -157,11 +157,13 @@ Desktop_Tools, or log out and in again.
 `frontend/wince` is 2089 for Windows CE 2.0 and later, made for the half-VGA (640 x
 240) screens of handheld PCs such as the HP 620LX. Full screen, the board fills the
 screen above the taskbar, with tiles as wide as the screen makes them, and a panel
-beside it holds a command bar (Game and Options menus, with ? and X), the score, the
-best score, the moves, and New and Size buttons. Options > Floating Window (or `f`)
-puts the board in a small window of its own instead, with square tiles, and the
-score, ? and X in its caption. You can drag that window about over other programs,
-and keep it on top of them with Options > Always on Top.
+beside it holds a command bar (Game and Options menus, a button to float the board,
+? and X), the score, the best score, the moves, the game's number, and New and Size
+buttons. The command bar's button (or Options > Floating Window, or `f`) puts the
+board in a small window of its own instead, with square tiles, and the score, OK and
+X in its caption. You can drag that window about over other programs, and keep it on
+top of them with Options > Always on Top. Its OK (or `f`) brings it back to full
+screen.
 
 Play with the arrow keys (or the terminal frontends' keys), or drag the stylus
 across the board. Tap the board, or Alt+tap, for the menu. Undo is off unless

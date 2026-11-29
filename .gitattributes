@@ -2,3 +2,4 @@
 *.dsp text eol=crlf
 *.dsw text eol=crlf
 *.ico binary
+*.bmp binary

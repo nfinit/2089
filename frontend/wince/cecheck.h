@@ -26,6 +26,9 @@ BOOL WINAPI CommandBar_InsertMenubarEx(HWND hwndCB, HINSTANCE hInst, LPTSTR pszM
 BOOL WINAPI CommandBar_AddAdornments(HWND hwndCB, DWORD dwFlags, DWORD dwReserved);
 int WINAPI CommandBar_Height(HWND hwndCB);
 HMENU WINAPI CommandBar_GetMenu(HWND hwndCB, WORD iButton);
+int WINAPI CommandBar_AddBitmap(HWND hwndCB, HINSTANCE hInst, int idBitmap, int iNumImages,
+                                int iImageWidth, int iImageHeight);
+BOOL WINAPI CommandBar_AddButtons(HWND hwndCB, UINT uNumButtons, LPTBBUTTON lpButtons);
 
 /*
  * Words Microsoft's own headers (rpcndr.h, by way of windows.h) make
