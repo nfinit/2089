@@ -1,6 +1,6 @@
 /* XPM */
-/* 2089 icon, 16x16: Claude Opus 5.5, MIT License */
-static char * 2089_t[] = {
+/* 2048 icon, 16x16: Claude Opus 5.5, MIT License */
+static char * 2048_t[] = {
 "16 16 16 1",
 "  s none m none c none",
 "# c #8f8377",

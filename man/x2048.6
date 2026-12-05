@@ -1,11 +1,13 @@
-.\" x2089.6 - the x2089 manual page (-man macros, for nroff and groff alike)
+.\" x2048.6 - the x2048 manual page (-man macros, for nroff and groff alike)
 .\" Author: Claude Opus 5.5 (claude-opus-5-5), October 2026.
 .\" MIT License; see LICENSE.
-.TH X2089 6 "October 2026" "2089 1.0.0" "Games"
+.\" Gn: the name the game is installed as (make install NAME=... sets it).
+.ds Gn 2048
+.TH X\*(Gn 6 "October 2026" "2089 1.0.0" "Games"
 .SH NAME
-x2089 \- the game of 2048, for the X Window System
+x\*(Gn \- the game of 2048, for the X Window System
 .SH SYNOPSIS
-.B x2089
+.B x\*(Gn
 [
 .B \-display
 .I host:n
@@ -30,16 +32,16 @@ x2089 \- the game of 2048, for the X Window System
 .I savestring
 ]
 .br
-.B x2089
+.B x\*(Gn
 .B \-v
 |
 .B \-h
 .SH DESCRIPTION
-.B x2089
+.B x\*(Gn
 is the game of 2048 in a window of its own, drawn with nothing but
 Xlib, so it runs wherever X11 does.
 The rules are those of
-.BR 2089 (6):
+.BR \*(Gn (6):
 slide the tiles, join equal ones, and reach 2048 to win, then keep going
 if you like until no move is left.
 .PP
@@ -123,13 +125,13 @@ Under the program's name, in
 or loaded with
 .BR xrdb (1):
 .TP
-.B x2089.geometry
+.B x\*(Gn.geometry
 The window's size and place.
 .TP
-.B x2089.font
+.B x\*(Gn.font
 The font for the score and messages.
 .TP
-.B "x2089.mono: true"
+.B "x\*(Gn.mono: true"
 Black and white.
 .PP
 The options on the command line win over these.
@@ -137,13 +139,13 @@ The options on the command line win over these.
 .TP
 .B ~/.2089
 The best score for each board size, shared with
-.BR 2089 (6)
+.BR \*(Gn (6)
 and
-.BR xm2089 (6):
+.BR xm\*(Gn (6):
 one save string a line, the game as it stood at its best.
 .SH SEE ALSO
-.BR 2089 (6),
-.BR xm2089 (6),
+.BR \*(Gn (6),
+.BR xm\*(Gn (6),
 .BR xrdb (1)
 .PP
 https://github.com/nfinit/2089

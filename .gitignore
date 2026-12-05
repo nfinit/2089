@@ -58,14 +58,14 @@ dkms.conf
 *.dwo
 
 # 2089 build outputs
-frontend/text/2089
+frontend/text/2048
 test/t89test
 test/front
 test/replay
-frontend/curses/2089
+frontend/curses/2048
 frontend/curses/probe
-frontend/x11/xlib/x2089
-frontend/x11/motif/xm2089
+frontend/x11/xlib/x2048
+frontend/x11/motif/xm2048
 frontend/x11/motif/probe
 frontend/x11/Makefile
 frontend/x11/*/Makefile

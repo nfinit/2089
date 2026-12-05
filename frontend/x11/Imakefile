@@ -1,5 +1,5 @@
-XCOMM Imakefile for 2089's X frontends: x2089 (Xlib only) in xlib/ and
-XCOMM xm2089 (Motif) in motif/.  The X way to build them:
+XCOMM Imakefile for 2089's X frontends: x2048 (Xlib only) in xlib/ and
+XCOMM xm2048 (Motif) in motif/.  The X way to build them:
 XCOMM
 XCOMM     xmkmf -a
 XCOMM     make

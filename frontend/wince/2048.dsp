@@ -1,4 +1,4 @@
-# Microsoft Developer Studio Project File - Name="2089" - Package Owner=<4>
+# Microsoft Developer Studio Project File - Name="2048" - Package Owner=<4>
 # Microsoft Developer Studio Generated Build File, Format Version 6.00
 # ** DO NOT EDIT **
 
@@ -6,25 +6,25 @@
 # TARGTYPE "Win32 (WCE SH3) Application" 0x8101
 # TARGTYPE "Win32 (WCE MIPS) Application" 0x8201
 
-CFG=2089 - Win32 (WCE SH3) Release
+CFG=2048 - Win32 (WCE SH3) Release
 !MESSAGE This is not a valid makefile. To build this project using NMAKE,
 !MESSAGE use the Export Makefile command and run
 !MESSAGE 
-!MESSAGE NMAKE /f "2089.mak".
+!MESSAGE NMAKE /f "2048.mak".
 !MESSAGE 
 !MESSAGE You can specify a configuration when running NMAKE
 !MESSAGE by defining the macro CFG on the command line. For example:
 !MESSAGE 
-!MESSAGE NMAKE /f "2089.mak" CFG="2089 - Win32 (WCE SH3) Release"
+!MESSAGE NMAKE /f "2048.mak" CFG="2048 - Win32 (WCE SH3) Release"
 !MESSAGE 
 !MESSAGE Possible choices for configuration are:
 !MESSAGE 
-!MESSAGE "2089 - Win32 (WCE SH3) Release" (based on "Win32 (WCE SH3) Application")
-!MESSAGE "2089 - Win32 (WCE SH3) Debug" (based on "Win32 (WCE SH3) Application")
-!MESSAGE "2089 - Win32 (WCE MIPS) Release" (based on "Win32 (WCE MIPS) Application")
-!MESSAGE "2089 - Win32 (WCE MIPS) Debug" (based on "Win32 (WCE MIPS) Application")
-!MESSAGE "2089 - Win32 (WCE x86em) Release" (based on "Win32 (WCE x86em) Application")
-!MESSAGE "2089 - Win32 (WCE x86em) Debug" (based on "Win32 (WCE x86em) Application")
+!MESSAGE "2048 - Win32 (WCE SH3) Release" (based on "Win32 (WCE SH3) Application")
+!MESSAGE "2048 - Win32 (WCE SH3) Debug" (based on "Win32 (WCE SH3) Application")
+!MESSAGE "2048 - Win32 (WCE MIPS) Release" (based on "Win32 (WCE MIPS) Application")
+!MESSAGE "2048 - Win32 (WCE MIPS) Debug" (based on "Win32 (WCE MIPS) Application")
+!MESSAGE "2048 - Win32 (WCE x86em) Release" (based on "Win32 (WCE x86em) Application")
+!MESSAGE "2048 - Win32 (WCE x86em) Debug" (based on "Win32 (WCE x86em) Application")
 !MESSAGE 
 
 # Begin Project
@@ -33,7 +33,7 @@ CFG=2089 - Win32 (WCE SH3) Release
 # PROP Scc_LocalPath "H/PC Ver. 2.00"
 # PROP WCE_FormatVersion "6.0"
 
-!IF  "$(CFG)" == "2089 - Win32 (WCE SH3) Release"
+!IF  "$(CFG)" == "2048 - Win32 (WCE SH3) Release"
 
 # PROP BASE Use_MFC 0
 # PROP BASE Use_Debug_Libraries 0
@@ -63,7 +63,7 @@ LINK32=link.exe
 # ADD LINK32 commctrl.lib coredll.lib /nologo /machine:SH3 /nodefaultlib:"$(CENoDefaultLib)" /subsystem:$(CESubsystem) /STACK:65536,4096
 # SUBTRACT LINK32 /pdb:none /nodefaultlib
 
-!ELSEIF  "$(CFG)" == "2089 - Win32 (WCE SH3) Debug"
+!ELSEIF  "$(CFG)" == "2048 - Win32 (WCE SH3) Debug"
 
 # PROP BASE Use_MFC 0
 # PROP BASE Use_Debug_Libraries 1
@@ -93,7 +93,7 @@ LINK32=link.exe
 # ADD LINK32 commctrl.lib coredll.lib /nologo /debug /machine:SH3 /nodefaultlib:"$(CENoDefaultLib)" /subsystem:$(CESubsystem) /STACK:65536,4096
 # SUBTRACT LINK32 /pdb:none /nodefaultlib
 
-!ELSEIF  "$(CFG)" == "2089 - Win32 (WCE MIPS) Release"
+!ELSEIF  "$(CFG)" == "2048 - Win32 (WCE MIPS) Release"
 
 # PROP BASE Use_MFC 0
 # PROP BASE Use_Debug_Libraries 0
@@ -123,7 +123,7 @@ LINK32=link.exe
 # ADD LINK32 commctrl.lib coredll.lib /nologo /machine:MIPS /nodefaultlib:"$(CENoDefaultLib)" /subsystem:$(CESubsystem) /STACK:65536,4096
 # SUBTRACT LINK32 /pdb:none /nodefaultlib
 
-!ELSEIF  "$(CFG)" == "2089 - Win32 (WCE MIPS) Debug"
+!ELSEIF  "$(CFG)" == "2048 - Win32 (WCE MIPS) Debug"
 
 # PROP BASE Use_MFC 0
 # PROP BASE Use_Debug_Libraries 1
@@ -153,7 +153,7 @@ LINK32=link.exe
 # ADD LINK32 commctrl.lib coredll.lib /nologo /debug /machine:MIPS /nodefaultlib:"$(CENoDefaultLib)" /subsystem:$(CESubsystem) /STACK:65536,4096
 # SUBTRACT LINK32 /pdb:none /nodefaultlib
 
-!ELSEIF  "$(CFG)" == "2089 - Win32 (WCE x86em) Release"
+!ELSEIF  "$(CFG)" == "2048 - Win32 (WCE x86em) Release"
 
 # PROP BASE Use_MFC 0
 # PROP BASE Use_Debug_Libraries 0
@@ -181,7 +181,7 @@ LINK32=link.exe
 # ADD BASE LINK32 $(CEx86Corelibc) commctrl.lib coredll.lib /nologo /stack:0x10000,0x1000 /entry:"" /subsystem:windows /machine:I386 /nodefaultlib:"$(CENoDefaultLib)" /windowsce:emulation
 # ADD LINK32 $(CEx86Corelibc) commctrl.lib coredll.lib /nologo /stack:0x10000,0x1000 /entry:"" /subsystem:windows /machine:I386 /nodefaultlib:"$(CENoDefaultLib)" /windowsce:emulation
 
-!ELSEIF  "$(CFG)" == "2089 - Win32 (WCE x86em) Debug"
+!ELSEIF  "$(CFG)" == "2048 - Win32 (WCE x86em) Debug"
 
 # PROP BASE Use_MFC 0
 # PROP BASE Use_Debug_Libraries 1
@@ -213,12 +213,12 @@ LINK32=link.exe
 
 # Begin Target
 
-# Name "2089 - Win32 (WCE SH3) Release"
-# Name "2089 - Win32 (WCE SH3) Debug"
-# Name "2089 - Win32 (WCE MIPS) Release"
-# Name "2089 - Win32 (WCE MIPS) Debug"
-# Name "2089 - Win32 (WCE x86em) Release"
-# Name "2089 - Win32 (WCE x86em) Debug"
+# Name "2048 - Win32 (WCE SH3) Release"
+# Name "2048 - Win32 (WCE SH3) Debug"
+# Name "2048 - Win32 (WCE MIPS) Release"
+# Name "2048 - Win32 (WCE MIPS) Debug"
+# Name "2048 - Win32 (WCE x86em) Release"
+# Name "2048 - Win32 (WCE x86em) Debug"
 # Begin Group "Source Files"
 
 # PROP Default_Filter "cpp;c;cxx;rc;def;r;odl;idl;hpj;bat"
@@ -256,7 +256,7 @@ SOURCE=resource.h
 # PROP Default_Filter "ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe"
 # Begin Source File
 
-SOURCE=2089.ico
+SOURCE=2048.ico
 # End Source File
 # Begin Source File
 

@@ -1,11 +1,14 @@
 #
-# 2089.dt - CDE actions and data types for xm2089, 2089's Motif frontend:
-# the action that Application Manager shows (in the Games group), and
-# saved games (*.2089) that open in 2089 from File Manager.
+# 2089.dt - CDE actions and data types for xm2048, 2089's Motif frontend:
+# the action that Application Manager shows as 2048 (in the Games group),
+# and saved games (*.2089) that open in it from File Manager.
 #
 # make install-cde puts this in ~/.dt/types (or a system's
-# /etc/dt/appconfig/types/C) with @BINDIR@ replaced by the folder xm2089
-# is installed in.
+# /etc/dt/appconfig/types/C) with @BINDIR@ replaced by the folder xm2048
+# is installed in, and @NAME@ by the name it's installed as (make
+# install-cde NAME=2089 runs xm2089).  The icons are 2048's (2048.l.pm
+# and so on); this file and the saved games keep the project's name, 2089,
+# as the save format does.
 #
 # Author: Claude Opus 5.5 (claude-opus-5-5), October 2026.
 # MIT License; see LICENSE.
@@ -13,22 +16,22 @@
 
 set DtDbVersion=1.0
 
-ACTION Xm2089
+ACTION Xm2048
 {
-	LABEL		2089
+	LABEL		2048
 	TYPE		COMMAND
-	EXEC_STRING	@BINDIR@/xm2089 -u %Args%
-	ICON		2089
+	EXEC_STRING	@BINDIR@/xm@NAME@ -u %Args%
+	ICON		2048
 	WINDOW_TYPE	NO_STDIO
-	DESCRIPTION	2089 is the game of 2048 for the desktop. Slide \
-			the tiles, and join equal ones on your way to 2048.
+	DESCRIPTION	2048 for the desktop: slide the tiles, and join \
+			equal ones on your way to a 2048 tile.
 }
 
 DATA_ATTRIBUTES 2089Game
 {
 	ACTIONS		Open
-	ICON		2089
-	DESCRIPTION	A saved game of 2089. Double-click it to play it.
+	ICON		2048
+	DESCRIPTION	A saved game of 2048. Double-click it to play it.
 }
 
 DATA_CRITERIA 2089Game1
@@ -43,5 +46,5 @@ ACTION Open
 	LABEL		Open
 	ARG_TYPE	2089Game
 	TYPE		MAP
-	MAP_ACTION	Xm2089
+	MAP_ACTION	Xm2048
 }

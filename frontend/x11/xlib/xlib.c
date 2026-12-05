@@ -1,5 +1,5 @@
 /*
- * xlib.c - 2089 for the X Window System, with nothing but Xlib (x2089).
+ * xlib.c - 2048 for the X Window System, with nothing but Xlib (x2048).
  *
  * The kind of X game that came with a workstation or a BSD's X packages:
  * one window, drawn by hand, needing no toolkit (Xt, Athena or Motif), just
@@ -8,7 +8,7 @@
  *
  * Options, as X programs take them: -display, -geometry, -fn (the font for
  * the score and messages) and -mono, plus 2089's own -u, -s, -r and -l.
- * Resources: x2089.geometry, x2089.font and x2089.mono (true) in
+ * Resources: x2048.geometry, x2048.font and x2048.mono (true) in
  * ~/.Xdefaults or xrdb, under the program's name.
  *
  * Everything is drawn into a pixmap the size of the window and copied to
@@ -42,7 +42,7 @@
 #include "common.h"
 #include "xboard.h"
 
-#define CLASS "X2089"
+#define CLASS "X2048"
 
 static Display *dpy;
 static int screen;
@@ -185,7 +185,7 @@ static void draw(void)
     XSetForeground(dpy, brd.gc, paper());
     XFillRectangle(dpy, buf, brd.gc, 0, 0, width, height);
     f89_bnote(&game);
-    sprintf(s, "2089    score %lu    best %lu    moves %lu", game.score,
+    sprintf(s, "2048    score %lu    best %lu    moves %lu", game.score,
             f89_btop(game.size), game.moves);
     if (XTextWidth(uifont, s, (int) strlen(s)) > (int) width)
         sprintf(s, "score %lu  best %lu", game.score, f89_btop(game.size));
@@ -357,7 +357,7 @@ static void usage(int status)
     exit(status);
 }
 
-/* A resource, as name.resource (x2089.font: ...), or 0. */
+/* A resource, as name.resource (x2048.font: ...), or 0. */
 static char *resource(const char *res)
 {
     return XGetDefault(dpy, (char *) name, (char *) res);
@@ -370,7 +370,7 @@ static void makewindow(int argc, char **argv, const char *geometry)
     XClassHint *cls = XAllocClassHint();
     XTextProperty title;
     XSetWindowAttributes a;
-    char *t = (char *) "2089", def[32];
+    char *t = (char *) "2048", def[32];
     unsigned int pw, ph;
     int x, y, w, h, gravity;
 
@@ -438,7 +438,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "-h") == 0)
             usage(EXIT_SUCCESS);
         if (strcmp(argv[i], "-v") == 0) {
-            printf("2089 %s (Xlib)\n", T89_VERSION);
+            printf("2048 (2089 %s, Xlib)\n", T89_VERSION);
             return EXIT_SUCCESS;
         }
         if (strcmp(argv[i], "-mono") == 0) {
@@ -482,7 +482,7 @@ int main(int argc, char **argv)
     }
     x89_extend(&brd, 1, brd.tile);     /* past 2048, as many as there's room for */
     brd.colour = brd.hascolour && !mono;
-    sprintf(command, "%s %s%s", name, undook ? "-u " : "", mono ? "-mono " : "");
+    sprintf(command, "%.40s %s%s", name, undook ? "-u " : "", mono ? "-mono " : "");
 
     makewindow(argc, argv, geometry);
     XSetIOErrorHandler(lost);

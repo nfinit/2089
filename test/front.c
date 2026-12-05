@@ -165,7 +165,7 @@ static void opt(const char *a, const char *v, int ret, int used,
     char *argv[3], what[64];
     int argc = v ? 3 : 2, i = 1, got;
 
-    argv[0] = (char *) "2089";
+    argv[0] = (char *) "2048";
     argv[1] = (char *) a;
     argv[2] = (char *) v;
     f89_defaults(o);
@@ -189,7 +189,7 @@ static void test_options(void)
     f89_defaults(&o);
     CHECK(o.size == T89_SIZE && o.load == 0 && o.undo == 0 && o.line == 0
           && o.compact == 0 && o.style == F89_COLOUR && o.forced == 0 && o.ascii == 0
-          && o.cells == F89_CELLS_AUTO, "f89_defaults", "");
+          && o.cells == F89_CELLS_AUTO && strcmp(o.name, "2048") == 0, "f89_defaults", "");
 
     opt("-u", 0, 1, 1, &o);
     CHECK(o.undo == 1, "-u", "sets undo");

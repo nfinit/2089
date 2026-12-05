@@ -1,11 +1,13 @@
-.\" xm2089.6 - the xm2089 manual page (-man macros, for nroff and groff alike)
+.\" xm2048.6 - the xm2048 manual page (-man macros, for nroff and groff alike)
 .\" Author: Claude Opus 5.5 (claude-opus-5-5), October 2026.
 .\" MIT License; see LICENSE.
-.TH XM2089 6 "October 2026" "2089 1.0.0" "Games"
+.\" Gn: the name the game is installed as (make install NAME=... sets it).
+.ds Gn 2048
+.TH XM\*(Gn 6 "October 2026" "2089 1.0.0" "Games"
 .SH NAME
-xm2089 \- the game of 2048, for Motif, with or without CDE
+xm\*(Gn \- the game of 2048, for Motif, with or without CDE
 .SH SYNOPSIS
-.B xm2089
+.B xm\*(Gn
 [
 .I toolkit options
 ] [
@@ -34,19 +36,19 @@ xm2089 \- the game of 2048, for Motif, with or without CDE
 .I file
 ]
 .br
-.B xm2089
+.B xm\*(Gn
 .B \-v
 |
 .B \-h
 .SH DESCRIPTION
-.B xm2089
+.B xm\*(Gn
 is the game of 2048 as a Motif-native application.
 It runs on its own under any window manager, and integrates with the
 CDE desktop where there is one (see
 .BR "WITHOUT CDE" ,
 below).
 The rules are those of
-.BR 2089 (6):
+.BR \*(Gn (6):
 slide the tiles, join equal ones, and reach 2048 to win, then keep going
 if you like until no move is left.
 .PP
@@ -57,7 +59,7 @@ window can't be made smaller than its contents need.
 Tiles are raised with Motif's bevels.
 Arrow buttons to play with the mouse can be shown under the board
 (View > Arrow Buttons): a click on one in a window behind others brings
-2089 forward and moves at once.
+the window forward and moves at once.
 .PP
 Every new game has a number, shown on the status line.
 The same number and size always deal the same game, here or in the
@@ -91,12 +93,12 @@ color, which also leaves their colors to other programs on a display
 that has few.
 .B Desktop Colors
 are the colors of the CDE palette chosen in Style Manager, read when
-2089 starts.
+the game starts.
 .B Black and White
 is for monochrome displays, which get nothing else.
 The rest of the window always takes the desktop's colors and fonts.
 .SH OPTIONS
-.B xm2089
+.B xm\*(Gn
 takes the X Toolkit's options:
 .BR \-display ,
 .BR \-geometry ,
@@ -128,7 +130,7 @@ Show the arrow buttons.
 .TP
 .B \-u
 Allow undo.
-The desktop's action starts 2089 with it.
+The desktop's action turns it on.
 .TP
 .BI \-s " size"
 A board
@@ -177,7 +179,7 @@ The keys.
 Exit.
 .SH RESOURCES
 Application resources, for class
-.BR XM2089 :
+.BR XM2048 :
 .TP
 .BR undo " (Boolean, false)"
 Allow undo.
@@ -203,7 +205,7 @@ Show the arrow buttons.
 Options > Save Options writes the board size, the colors and the arrow
 buttons to
 .B ~/.xm2089
-as resources, for the next time 2089 starts.
+as resources, for the next time the game starts.
 These win over the user's other resources
 .RB ( ~/.Xdefaults ,
 or what
@@ -213,9 +215,9 @@ loaded), and the command line wins over them.
 .TP
 .B ~/.2089
 The best score for each board size, shared with
-.BR 2089 (6)
+.BR \*(Gn (6)
 and
-.BR x2089 (6):
+.BR x\*(Gn (6):
 one save string a line, the game as it stood at its best.
 .TP
 .B ~/.xm2089
@@ -224,7 +226,7 @@ Saved options.
 .IB name .2089
 A saved game (File > Save As): its save string, on one line.
 .SH WITHOUT CDE
-.B xm2089
+.B xm\*(Gn
 needs Motif 2.0 or later and any window manager:
 .BR mwm (1)
 or
@@ -239,20 +241,20 @@ Built against Motif 1.2, it lacks Desktop Colors altogether.
 .SH THE CDE DESKTOP
 Installed with
 .BR "make install-cde" ,
-2089 is in Application Manager, in a Games group; saved games open from
+2048 is in Application Manager, in a Games group; saved games open from
 File Manager; and Help > Overview opens its help volume,
 .BR 2089 .
 The game being played is saved with the session when you log out, and
 comes back when you log in.
 .PP
 On quitting from a terminal,
-.B xm2089
+.B xm\*(Gn
 prints the command that carries on the game, as
-.BR 2089 (6)
+.BR \*(Gn (6)
 does.
 .SH SEE ALSO
-.BR 2089 (6),
-.BR x2089 (6),
+.BR \*(Gn (6),
+.BR x\*(Gn (6),
 .BR xrdb (1),
 .BR mwm (1),
 .BR dthelpview (1)

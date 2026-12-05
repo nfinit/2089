@@ -1,13 +1,16 @@
 /*
- * main.c - the 2089 program: options, the game, and how to play it.
+ * main.c - 2048, the 2089 program: options, the game, and how to play it.
  *
  * Built two ways.  Plain, it is the text frontend: line mode only, nothing
- * but the C89 library (frontend/text/2089).  With T89_CURSES defined and
+ * but the C89 library (frontend/text/2048).  With T89_CURSES defined and
  * linked with frontend/curses/curses.c and a curses library, it plays full
  * screen when the terminal can, and falls back to line mode when it can't:
  * output or input not a terminal, an unknown TERM, a hardcopy terminal, a
- * screen too small for the board, or -t (frontend/curses/2089).  -k means
+ * screen too small for the board, or -t (frontend/curses/2048).  -k means
  * compact in either mode: one-line cells, or the compact line display.
+ *
+ * It goes by the name it was run as (2048, or 2089 if installed so, say)
+ * in its messages and in the command that carries on a game.
  *
  * Author: Claude Opus 5.5 (claude-opus-5-5), October 2026.
  * MIT License; see LICENSE.
@@ -18,11 +21,13 @@
 #include <string.h>
 #include "common.h"
 
+static const char *name = "2048";       /* as run: argv[0], less its folder */
+
 static void usage(int status)
 {
 #ifdef T89_CURSES
-    puts("usage: 2089 [-t] [-k] [-K] [-m] [-p] [-a] [-u] [-s size] [-r seed]");
-    puts("            [-l savestring] [-v] [-h]");
+    printf("usage: %s [-t] [-k] [-K] [-m] [-p] [-a] [-u] [-s size] [-r seed]\n", name);
+    printf("%*s[-l savestring] [-v] [-h]\n", (int) strlen(name) + 8, "");
     puts("  -t             line mode: one move per line, for any terminal");
     puts("  -k             compact: cells one line high (the default at 4800 baud or");
     puts("                 less in color or mono); in line mode, the compact display");
@@ -31,7 +36,8 @@ static void usage(int status)
     puts("  -p             plain: no video attributes at all (Wyse 50 and the like)");
     puts("  -a             draw boxes with + - | instead of line-drawing characters");
 #else
-    puts("usage: 2089 [-k] [-K] [-u] [-s size] [-r seed] [-l savestring] [-v] [-h]");
+    printf("usage: %s [-k] [-K] [-u] [-s size] [-r seed] [-l savestring] [-v] [-h]\n",
+           name);
     puts("  -k             compact display, for slow lines and paper terminals");
     puts("  -K             boxed display (the default)");
 #endif
@@ -50,7 +56,13 @@ int main(int argc, char **argv)
     int status;
 #endif
 
+    if (argc > 0 && argv[0] && argv[0][0]) {
+        name = strrchr(argv[0], '/') ? strrchr(argv[0], '/') + 1 : argv[0];
+        if (!name[0])
+            name = "2048";
+    }
     f89_defaults(&o);
+    o.name = name;
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-h") == 0)
             usage(EXIT_SUCCESS);
@@ -61,9 +73,9 @@ int main(int argc, char **argv)
         }
         if (strcmp(argv[i], "-v") == 0) {
 #ifdef T89_CURSES
-            printf("2089 %s (curses)\n", T89_VERSION);
+            printf("2048 (2089 %s, curses)\n", T89_VERSION);
 #else
-            printf("2089 %s\n", T89_VERSION);
+            printf("2048 (2089 %s)\n", T89_VERSION);
 #endif
             return EXIT_SUCCESS;
         }
@@ -85,7 +97,7 @@ int main(int argc, char **argv)
         if (f89_option(argc, argv, &i, &o) <= 0)
             usage(EXIT_FAILURE);
     }
-    if (f89_start(&g, &o, "2089") < 0)
+    if (f89_start(&g, &o, name) < 0)
         return EXIT_FAILURE;
 
 #ifdef T89_CURSES
@@ -95,7 +107,7 @@ int main(int argc, char **argv)
             if (status >= 0)
                 return status;
         } else if (why[0])
-            printf("2089: %s: playing in line mode\n", why);
+            printf("%s: %s: playing in line mode\n", name, why);
     }
 #endif
     return f89_line(&g, &o);

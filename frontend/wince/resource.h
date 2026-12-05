@@ -9,13 +9,13 @@
 #define W89_RESOURCE_H
 
 /*
- * The build, shown in About 2089 after the core's version.  Raise it for
+ * The build, shown in About 2048 after the core's version.  Raise it for
  * every copy taken to the build machine, so that the program on the
  * device says which source it came from.
  */
-#define W89_BUILD 13
+#define W89_BUILD 16
 
-#define IDI_2089    101
+#define IDI_2048    101
 #define IDD_NUMBER  102
 #define IDB_TOOLBAR 103             /* the command bar's button */
 #define IDC_NUMBER  1001

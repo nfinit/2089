@@ -1,5 +1,5 @@
 /*
- * curses.c - 2089 for full-screen terminals, through curses.
+ * curses.c - 2048 for full-screen terminals, through curses.
  *
  * Every key is a move, as in the original game.  Curses reads terminfo for
  * the terminal's codes, so this works on a VT52 or a Wyse as well as an
@@ -48,6 +48,7 @@
 
 static struct t89_game game;            /* the game, for the signal handler */
 static char command[256];               /* how to restart: program and options */
+static const char *name = "2048";       /* the program, as run */
 static int ascii = 0, style = PLAIN, maxstyle = PLAIN;
 static int hidden = 0;                  /* 1 once the cursor has been hidden */
 static int cells = F89_CELLS_AUTO;      /* cell height asked for (-k, -K) */
@@ -66,7 +67,7 @@ static void finish(void)
         curs_set(1);
     endwin();
     if (f89_bsave() < 0)
-        fprintf(stderr, "2089: can't save the high score in %s\n", f89_bfile());
+        fprintf(stderr, "%s: can't save the high score in %s\n", name, f89_bfile());
     f89_resume(&game, command);
 }
 
@@ -274,7 +275,7 @@ static void status(void)
     char text[80];
 
     f89_bnote(&game);
-    sprintf(text, "2089   score %lu   best %lu   moves %lu", game.score,
+    sprintf(text, "2048   score %lu   best %lu   moves %lu", game.score,
             f89_btop(game.size), game.moves);
     if ((int) strlen(text) >= COLS)     /* narrow screen: close up */
         sprintf(text, "score %lu best %lu moves %lu", game.score,
@@ -563,7 +564,8 @@ int f89_screen(struct t89_game *g, const struct f89_options *op)
     o = *op;
     ascii = o.ascii;
     cells = o.cells;
-    sprintf(command, "2089 %s%s%s%s%s", o.undo ? "-u " : "",
+    name = o.name;
+    sprintf(command, "%.60s %s%s%s%s%s", name, o.undo ? "-u " : "",
             o.forced && o.style == MONO ? "-m " : "",
             o.forced && o.style == PLAIN ? "-p " : "", ascii ? "-a " : "",
             cells == F89_CELLS_SMALL ? "-k " : cells == F89_CELLS_TALL ? "-K " : "");
@@ -593,8 +595,8 @@ int f89_screen(struct t89_game *g, const struct f89_options *op)
 #ifdef SIGQUIT
         signal(SIGQUIT, SIG_DFL);
 #endif
-        printf("2089: the screen is too small for a %dx%d board (%d columns, %d lines):"
-               " playing in line mode\n", game.size, game.size, COLS, LINES);
+        printf("%s: the screen is too small for a %dx%d board (%d columns, %d lines):"
+               " playing in line mode\n", name, game.size, game.size, COLS, LINES);
         return -1;
     }
     hidden = curs_set(0) != ERR;        /* where the terminal can (civis) */

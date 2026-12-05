@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-mkcab.py - build a Windows CE installation cabinet (.cab) for 2089, or
-decode one.
+mkcab.py - build a Windows CE installation cabinet (.cab) for 2048, the
+2089 project's CE frontend, or decode one.
 
     mkcab.py build [-o OUT] [--cpu sh3|mips|any|N] [--version V] EXE
     mkcab.py dump CAB
 
-build wraps EXE (2089.exe, built for the H/PC with VC++ and the Windows CE
+build wraps EXE (2048.exe, built for the H/PC with VC++ and the Windows CE
 Toolkit) in a cabinet that the device installs by itself: tap it in
 Explorer.  It puts
 
-    \\Program Files\\2089\\2089.exe
-    \\Windows\\Desktop\\2089.lnk            (the desktop)
-    \\Windows\\Programs\\Games\\2089.lnk    (Start, Programs, Games)
+    \\Program Files\\2048\\2048.exe
+    \\Windows\\Desktop\\2048.lnk            (the desktop)
+    \\Windows\\Programs\\Games\\2048.lnk    (Start, Programs, Games)
 
-and lists 2089 in Control Panel's Remove Programs, which takes all three
+and lists 2048 in Control Panel's Remove Programs, which takes all three
 away again.  dump prints what any CE cabinet holds and would install: its
 files, then the setup file (.000) decoded.
 
@@ -39,8 +39,9 @@ import sys
 import time
 import zlib
 
-APP = "2089"
-PROVIDER = "nfinit"
+APP = "2048"                    # what the device shows and installs
+DIST = "2089"                   # the project: the cabinet's own name
+PROVIDER = "NFINIT systems"
 
 # Processor types, as GetSystemInfo gives them on CE (and the setup file
 # names them).  sh3 is what CAB Wizard's .inf files call SH3.
@@ -192,7 +193,7 @@ def build(args):
     cpu = CPUS.get(args.cpu)
     if cpu is None:
         cpu = int(args.cpu, 0)
-    out = args.output or "%s-%s-hpc-%s.cab" % (APP, args.version, args.cpu)
+    out = args.output or "%s-%s-hpc-%s.cab" % (DIST, args.version, args.cpu)
     when = int(os.environ.get("SOURCE_DATE_EPOCH", os.stat(args.exe).st_mtime))
 
     data000 = setup(APP, PROVIDER, cpu, APP + ".exe")

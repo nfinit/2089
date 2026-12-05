@@ -10,7 +10,7 @@
 #include <windows.h>
 #include "resource.h"
 
-IDI_2089 ICON "2089.ico"
+IDI_2048 ICON "2048.ico"
 IDB_TOOLBAR BITMAP "toolbar.bmp"
 
 IDD_NUMBER DIALOG 0, 0, 150, 60

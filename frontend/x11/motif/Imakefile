@@ -1,4 +1,4 @@
-XCOMM Imakefile for xm2089, the Motif frontend of 2089: the X way to build it,
+XCOMM Imakefile for xm2048, the Motif frontend of 2089: the X way to build it,
 XCOMM with the X installation's own compiler, flags and libraries.  Run
 XCOMM xmkmf and make here, or xmkmf -a and make in the directory above to
 XCOMM build every X frontend.
@@ -16,13 +16,13 @@ LOCAL_LIBRARIES = XmClientLibs
            SRCS = motif.c xboard.c common.c 2089.c rng89.c
            OBJS = motif.o xboard.o common.o 2089.o rng89.o
 
-AllTarget(xm2089)
+AllTarget(xm2048)
 
 LinkSourceFile(xboard.c,..)
 LinkSourceFile(common.c,../..)
 LinkSourceFile(2089.c,../../..)
 LinkSourceFile(rng89.c,../../..)
 
-NormalProgramTarget(xm2089,$(OBJS),$(DEPLIBS),$(LOCAL_LIBRARIES),NullParameter)
-InstallProgram(xm2089,$(BINDIR))
+NormalProgramTarget(xm2048,$(OBJS),$(DEPLIBS),$(LOCAL_LIBRARIES),NullParameter)
+InstallProgram(xm2048,$(BINDIR))
 DependTarget()

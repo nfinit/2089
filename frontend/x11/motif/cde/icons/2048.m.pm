@@ -1,6 +1,6 @@
 /* XPM */
-/* 2089 icon, 32x32: Claude Opus 5.5, MIT License */
-static char * 2089_m[] = {
+/* 2048 icon, 32x32: Claude Opus 5.5, MIT License */
+static char * 2048_m[] = {
 "32 32 18 1",
 "  s none m none c none",
 "# c #776e65",
@@ -40,14 +40,14 @@ static char * 2089_m[] = {
 "acoooooooooooodccllllllllllllbcg",
 "acokkkkkkkkkkkdcclhhhhhhhhhhhbcg",
 "acokkkkkkkkkkkdcclhhhhhhhhhhhbcg",
-"acokkkknnnkkkkdcclhhhhnnnhhhhbcg",
+"acokkknnknnkkkdcclhhhhnnnhhhhbcg",
 "acokkknnknnkkkdcclhhhnnhnnhhhbcg",
 "acokkknnknnkkkdcclhhhnnhnnhhhbcg",
-"acokkkknnnkkkkdcclhhhnnhnnhhhbcg",
-"acokkknnknnkkkdcclhhhhnnnnhhhbcg",
-"acokkknnknnkkkdcclhhhhhhnnhhhbcg",
-"acokkknnknnkkkdcclhhhnnhnnhhhbcg",
-"acokkkknnnkkkkdcclhhhhnnnhhhhbcg",
+"acokkknnnnnkkkdcclhhhhnnnhhhhbcg",
+"acokkkkkknnkkkdcclhhhnnhnnhhhbcg",
+"acokkkkkknnkkkdcclhhhnnhnnhhhbcg",
+"acokkkkkknnkkkdcclhhhnnhnnhhhbcg",
+"acokkkkkknnkkkdcclhhhhnnnhhhhbcg",
 "acokkkkkkkkkkkdcclhhhhhhhhhhhbcg",
 "acdddddddddddddccbbbbbbbbbbbbbcg",
 "accccccccccccccccccccccccccccccg",

@@ -1,5 +1,5 @@
 /*
- * wince.c - 2089 for Windows CE: the H/PC, 640 x 240 and the like, from
+ * wince.c - 2048 for Windows CE: the H/PC, 640 x 240 and the like, from
  * Windows CE 2.0 up.
  *
  * Two ways to show the game, switched with Options > Floating Window (f):
@@ -25,14 +25,15 @@
  *
  * The game being played, the options and the best score for each board
  * size (as save strings, as ~/.2089 keeps them) are kept in the registry,
- * under HKEY_CURRENT_USER\Software\2089, so 2089 carries on where it left
- * off.  Save strings go to and from other 2089s through the clipboard.
+ * under HKEY_CURRENT_USER\Software\2089, so 2048 carries on where it left
+ * off.  Save strings go to and from other 2089 programs through the
+ * clipboard.
  *
  * Windows CE 2.0 has a subset of Win32, and Unicode only.  This uses
  * nothing outside the subset: no TextOut (DrawTextW), no lines (FillRect),
  * no C library.  make wince-check compiles it against desktop Win32
  * headers with mingw-w64; the build itself is VC++ with the Windows CE
- * Toolkit (2089.dsp).
+ * Toolkit (2048.dsp).
  *
  * Author: Claude Opus 5.5 (claude-opus-5-5), November 2026.
  * MIT License; see LICENSE.
@@ -555,7 +556,7 @@ static void sysedge(HDC dc, int x, int y, int w, int h)
 
 /*
  * One tile at x, y.  In color, raised out of the board in shades of its
- * own color, as Motif's tiles are in xm2089, and an empty cell sunk into
+ * own color, as Motif's tiles are in xm2048, and an empty cell sunk into
  * it.  In black and white, as the other frontends' mono style: 2 and 4
  * outlined, 8 to 64 outlined heavily, 128 to 1024 black, 2048 and up black
  * inside a white frame.
@@ -769,10 +770,10 @@ static void caption(void)
     int i;
 
     if (opt.floating) {
-        p = put(p, over() ? L"Over: " : justwon ? L"2048! " : L"2089: ");
+        p = put(p, over() ? L"Over: " : justwon ? L"2048! " : L"2048: ");
         putnum(p, game.score, 1);
     } else
-        put(p, L"2089");
+        put(p, L"2048");
     /* only when it changes: the taskbar redraws its button each time */
     for (i = 0; s[i] && s[i] == last[i]; i++)
         ;
@@ -1108,7 +1109,7 @@ static int mayend(const WCHAR *what)
         return 1;
     p = put(s, what);
     put(p, L" This game will be lost.");
-    return MessageBoxW(mainwin, s, L"2089", MB_YESNO | MB_ICONQUESTION) == IDYES;
+    return MessageBoxW(mainwin, s, L"2048", MB_YESNO | MB_ICONQUESTION) == IDYES;
 }
 
 static void play(int dir)
@@ -1156,7 +1157,7 @@ static void copysave(void)
             LocalFree(h);
     }
     CloseClipboard();
-    note = L"Save string copied: paste it into another 2089 to carry on there.";
+    note = L"Save string copied: paste it into another 2048 to carry on there.";
     redraw();
 }
 
@@ -1188,7 +1189,7 @@ static void pastesave(void)
     }
     CloseClipboard();
     if (!ok) {
-        MessageBoxW(mainwin, L"The clipboard doesn't hold a 2089 save string.", L"2089",
+        MessageBoxW(mainwin, L"The clipboard doesn't hold a 2048 save string.", L"2048",
                     MB_OK | MB_ICONEXCLAMATION);
         return;
     }
@@ -1220,7 +1221,7 @@ static void center(HWND dlg)
                  work.top + (work.bottom - work.top - h) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 }
 
-/* Game Number: 0 to 4294967295, as 2089 -r takes. */
+/* Game Number: 0 to 4294967295, as 2048 -r takes. */
 static BOOL CALLBACK numberproc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
 {
     WCHAR s[16];
@@ -1251,7 +1252,7 @@ static BOOL CALLBACK numberproc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
                     n = n * 10 + (unsigned long) (*p - L'0');
             }
             if (!ok) {
-                MessageBoxW(dlg, L"A game number is 0 to 4294967295.", L"2089",
+                MessageBoxW(dlg, L"A game number is 0 to 4294967295.", L"2048",
                             MB_OK | MB_ICONEXCLAMATION);
                 return TRUE;
             }
@@ -1300,7 +1301,7 @@ static void showbest(void)
         }
     if (!any)
         put(s, L"No best scores yet.");
-    MessageBoxW(mainwin, s, L"2089", MB_OK);
+    MessageBoxW(mainwin, s, L"2048", MB_OK);
 }
 
 /*
@@ -1323,14 +1324,14 @@ static void help(void)
            L"N  new game     U  undo (if allowed)\n"
            L"P  copy the save string     C  black and white\n"
            L"F  floating window or full screen     Q  quit");
-    MessageBoxW(mainwin, s, L"2089 Help", MB_OK);
+    MessageBoxW(mainwin, s, L"2048 Help", MB_OK);
 }
 
 static void showabout(void)
 {
     WCHAR s[200], *p = s;
 
-    p = put(p, L"2089 ");
+    p = put(p, L"2048\n\n2089 ");
     widen(p, T89_VERSION);
     while (*p)
         p++;
@@ -1338,7 +1339,7 @@ static void showabout(void)
     p = putnum(p, W89_BUILD, 0);
     put(p, L"\n\nAn implementation of 2048 that runs on anything.\n"
            L"MIT License.");
-    MessageBoxW(mainwin, s, L"About 2089", MB_OK);
+    MessageBoxW(mainwin, s, L"About 2048", MB_OK);
 }
 
 /* ------------------------------------------------------------ menus */
@@ -1418,7 +1419,7 @@ static HMENU menubar(void)
 
     gameitems(g);
     AppendMenuW(g, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(g, MF_STRING, C_ABOUT, L"About 2089...");
+    AppendMenuW(g, MF_STRING, C_ABOUT, L"About 2048...");
     AppendMenuW(g, MF_STRING, C_EXIT, L"Exit\tQ");
     AppendMenuW(bar, MF_POPUP, (UINT) g, L"Game");
     AppendMenuW(bar, MF_POPUP, (UINT) optionsmenu(), L"Options");
@@ -1437,7 +1438,7 @@ static HMENU mainmenu(void)
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     AppendMenuW(m, MF_POPUP, (UINT) optionsmenu(), L"Options");
     AppendMenuW(m, MF_STRING, C_HELP, L"Help\t?");
-    AppendMenuW(m, MF_STRING, C_ABOUT, L"About 2089...");
+    AppendMenuW(m, MF_STRING, C_ABOUT, L"About 2048...");
     AppendMenuW(m, MF_STRING, C_EXIT, L"Exit\tQ");
     menustate(m);
     return m;
@@ -1708,7 +1709,7 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 /*
  * The command bar's parent, across the top of the panel: what comes from
  * the command bar goes to the game.  Its menus are checked and grayed as
- * they open; the ? is help and the X closes 2089.
+ * they open; the ? is help and the X closes 2048.
  */
 static LRESULT CALLBACK barproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
@@ -1753,10 +1754,10 @@ static HWND makewindow(void)
 
     workarea(&work);
     if (opt.floating)
-        w = CreateWindowExW(WS_EX_CAPTIONOKBTN, CLASSNAME, L"2089", WS_CAPTION | WS_SYSMENU,
+        w = CreateWindowExW(WS_EX_CAPTIONOKBTN, CLASSNAME, L"2048", WS_CAPTION | WS_SYSMENU,
                             work.left, work.top, 200, 220, NULL, NULL, hinst, NULL);
     else
-        w = CreateWindowExW(0, CLASSNAME, L"2089", 0, CW_USEDEFAULT, CW_USEDEFAULT,
+        w = CreateWindowExW(0, CLASSNAME, L"2048", 0, CW_USEDEFAULT, CW_USEDEFAULT,
                             CW_USEDEFAULT, CW_USEDEFAULT, NULL, NULL, hinst, NULL);
     if (w == NULL)
         return NULL;
@@ -1770,7 +1771,7 @@ static HWND makewindow(void)
                      work.bottom - work.top, SWP_NOZORDER | SWP_FRAMECHANGED);
     }
     layout(w);
-    icon = (HICON) LoadImageW(hinst, MAKEINTRESOURCEW(IDI_2089), IMAGE_ICON, 16, 16, 0);
+    icon = (HICON) LoadImageW(hinst, MAKEINTRESOURCEW(IDI_2048), IMAGE_ICON, 16, 16, 0);
     if (icon)
         SendMessageW(w, WM_SETICON, ICON_SMALL, (LPARAM) icon);
     ShowWindow(w, SW_SHOW);
@@ -1808,7 +1809,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
     (void) show;
     hinst = inst;
 
-    /* One 2089 at a time, as CE programs go: bring the running one forward. */
+    /* One 2048 at a time, as CE programs go: bring the running one forward. */
     other = FindWindowW(CLASSNAME, NULL);
     if (other) {
         SetForegroundWindow(other);
@@ -1820,7 +1821,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPWSTR cmdline, int show)
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = inst;
-    wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(IDI_2089));
+    wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(IDI_2048));
     wc.hCursor = NULL;
     wc.hbrBackground = NULL;
     wc.lpszMenuName = NULL;

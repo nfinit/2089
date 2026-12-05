@@ -1,11 +1,13 @@
-.\" 2089.6 - the 2089 manual page (-man macros, for nroff and groff alike)
+.\" 2048.6 - the 2048 manual page (-man macros, for nroff and groff alike)
 .\" Author: Claude Opus 5.5 (claude-opus-5-5), October 2026.
 .\" MIT License; see LICENSE.
-.TH 2089 6 "October 2026" "2089 1.0.0" "Games"
+.\" Gn: the name the game is installed as (make install NAME=... sets it).
+.ds Gn 2048
+.TH \*(Gn 6 "October 2026" "2089 1.0.0" "Games"
 .SH NAME
-2089 \- the game of 2048, for terminals
+\*(Gn \- the game of 2048, for terminals
 .SH SYNOPSIS
-.B 2089
+.B \*(Gn
 [
 .B \-t
 ] [
@@ -31,12 +33,12 @@
 .I savestring
 ]
 .br
-.B 2089
+.B \*(Gn
 .B \-v
 |
 .B \-h
 .SH DESCRIPTION
-.B 2089
+.B \*(Gn
 is the game of 2048, after Gabriele Cirulli's.
 Each move slides every tile on the board as far as it will go, up,
 down, left or right.
@@ -46,7 +48,7 @@ After every move a new tile, a 2 or now and then a 4, appears in an
 empty cell.
 Reach 2048 to win; then keep going if you like, until no move is left.
 .PP
-.B 2089
+.B \*(Gn
 plays full screen, through curses, when the terminal can.
 It falls back to line mode by itself when the input or output is not a
 terminal, when
@@ -55,7 +57,7 @@ is unknown or names a hardcopy terminal, when the screen is too small
 for the board, or when asked with
 .BR \-t .
 A
-.B 2089
+.B \*(Gn
 built without curses plays in line mode only.
 .SS Full screen
 Every key is a move, as in the original game.
@@ -148,7 +150,7 @@ Print a summary of the options.
 and
 .B \-a
 are only in a
-.B 2089
+.B \*(Gn
 built with curses.
 .SH KEYS
 .TP
@@ -185,29 +187,29 @@ dots, safe to copy anywhere: into a mail message, a file name or a URL.
 shows it,
 .B \-l
 plays it, and on quitting
-.B 2089
+.B \*(Gn
 prints the command that carries on, such as
 .PP
 .RS
 .nf
-to carry on later: 2089 \-u \-l 14b1000100000000000.0.0.3a10575b
+to carry on later: \*(Gn \-u \-l 14b1000100000000000.0.0.3a10575b
 .fi
 .RE
 .PP
 The strings are the same in
-.B x2089
+.B x\*(Gn
 and
-.BR xm2089 .
+.BR xm\*(Gn .
 .SH FILES
 .TP
 .B ~/.2089
 The best score for each board size, kept full screen and by the X
 programs: one save string a line, the game as it stood at its best, so
 that
-.B 2089 \-l
+.B \*(Gn \-l
 brings it back.
 A
-.B 2089
+.B \*(Gn
 built with
 .B T89_SCORES
 defined keeps them in the file it names instead.
@@ -223,8 +225,8 @@ Where the best scores are kept.
 or when stopped by a signal (the command that carries on is printed
 even then).
 .SH SEE ALSO
-.BR x2089 (6),
-.BR xm2089 (6)
+.BR x\*(Gn (6),
+.BR xm\*(Gn (6)
 .PP
 https://github.com/nfinit/2089
 .SH AUTHOR

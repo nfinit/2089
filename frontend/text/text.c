@@ -1,5 +1,5 @@
 /*
- * text.c - 2089 for any terminal: plain ASCII, one line of input at a time.
+ * text.c - 2048 for any terminal: plain ASCII, one line of input at a time.
  *
  * Nothing but the C89 library: no escape codes, no raw keyboard, no colour,
  * so it works on a teletype, a VT100, a VMS console or a DOS box.
@@ -29,9 +29,9 @@
    mode was asked for, in the build that has full screen too.) */
 static void goodbye(const struct t89_game *g, const struct f89_options *o, int compact)
 {
-    char command[32];                   /* room for more options */
+    char command[80];                   /* room for more options */
 
-    sprintf(command, "2089 %s%s%s", o->line ? "-t " : "", compact ? "-k " : "",
+    sprintf(command, "%.60s %s%s%s", o->name, o->line ? "-t " : "", compact ? "-k " : "",
             o->undo ? "-u " : "");
     f89_resume(g, command);
 }
@@ -126,7 +126,7 @@ int f89_line(struct t89_game *game, const struct f89_options *o)
     g = *game;
     over = t89_over(&g);
     f89_tile(goal, g.goal);             /* 2^32 and up, too */
-    printf("2089 %s - join the tiles, get to %s!  (? for help)\n", T89_VERSION, goal);
+    printf("2048 (2089 %s) - join the tiles, get to %s!  (? for help)\n", T89_VERSION, goal);
     draw(&g, compact);
     for (;;) {
         printf("%s> ", over ? "game over " : "");
@@ -171,7 +171,7 @@ int f89_line(struct t89_game *game, const struct f89_options *o)
             break;
         case F89_UNDO:
             if (!o->undo)
-                puts("undo is off: start 2089 with -u to allow it");
+                printf("undo is off: start %s with -u to allow it\n", o->name);
             else if (canundo) {
                 g = undo;
                 canundo = over = 0;

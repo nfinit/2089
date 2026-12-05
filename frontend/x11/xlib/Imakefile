@@ -1,4 +1,4 @@
-XCOMM Imakefile for x2089, the Xlib frontend of 2089: the X way to build it,
+XCOMM Imakefile for x2048, the Xlib frontend of 2089: the X way to build it,
 XCOMM with the X installation's own compiler, flags and libraries.  Run
 XCOMM xmkmf and make here, or xmkmf -a and make in the directory above to
 XCOMM build every X frontend.
@@ -16,13 +16,13 @@ LOCAL_LIBRARIES = $(XLIB)
            SRCS = xlib.c xboard.c common.c 2089.c rng89.c
            OBJS = xlib.o xboard.o common.o 2089.o rng89.o
 
-AllTarget(x2089)
+AllTarget(x2048)
 
 LinkSourceFile(xboard.c,..)
 LinkSourceFile(common.c,../..)
 LinkSourceFile(2089.c,../../..)
 LinkSourceFile(rng89.c,../../..)
 
-NormalProgramTarget(x2089,$(OBJS),$(DEPLIBS),$(LOCAL_LIBRARIES),NullParameter)
-InstallProgram(x2089,$(BINDIR))
+NormalProgramTarget(x2048,$(OBJS),$(DEPLIBS),$(LOCAL_LIBRARIES),NullParameter)
+InstallProgram(x2048,$(BINDIR))
 DependTarget()

@@ -55,6 +55,8 @@ struct f89_options {
     int forced;                 /* ... and it was asked for by name */
     int ascii;                  /* full screen: + - | boxes (-a) */
     int cells;                  /* full screen: F89_CELLS_* (-k, -K) */
+    const char *name;           /* the program as run, for messages and the
+                                   command that carries on: "2048" by default */
 };
 
 /*

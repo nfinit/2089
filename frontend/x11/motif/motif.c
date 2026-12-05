@@ -1,7 +1,7 @@
 /*
- * motif.c - 2089 for the X Window System, with Motif (xm2089).
+ * motif.c - 2048 for the X Window System, with Motif (xm2048).
  *
- * The same game as x2089 (xlib/xlib.c), with the same board (../xboard.c),
+ * The same game as x2048 (xlib/xlib.c), with the same board (../xboard.c),
  * as a Motif-native application, after the Motif and CDE style guides and
  * as dense as the CDE desktop's own tools (dtcalc, dtpad).  It runs on its
  * own under any window manager, and fits into CDE where there is one:
@@ -28,19 +28,19 @@
  *
  * The keys are the other frontends' (arrows, w a s d, h j k l, 8 4 2 6, u
  * n p c q ?), typed on the board.  Each new game has a number (its seed,
- * as 2089 -r takes), shown on the status line.  Undo is off unless -u (or
+ * as 2048 -r takes), shown on the status line.  Undo is off unless -u (or
  * the resource undo: true).  Saved games are files holding a save string,
- * as 2089 -l takes.  Quitting prints the command that carries on the game, and the
+ * as 2048 -l takes.  Quitting prints the command that carries on the game, and the
  * best scores are kept in ~/.2089.
  *
  * Xt takes the usual X options (-display, -geometry, -xrm, ...); resources
- * are read the X way, for class XM2089.  Fallback resources compiled in
+ * are read the X way, for class XM2048.  Fallback resources compiled in
  * stand in for an app-defaults file.  Options > Save Options writes the
  * board size, colours and arrows to ~/.xm2089, as resources, read over the
  * user's others (~/.Xdefaults) but under the command line.
  *
  * On the CDE desktop (with make install-cde, files in motif/cde): an
- * action and icons, so 2089 is in Application Manager and saved games
+ * action and icons, so 2048 is in Application Manager and saved games
  * open from File Manager; a help volume for Help > Overview; and the game
  * is saved with the session, to come back at the next login.
  *
@@ -76,7 +76,7 @@
 #include "common.h"
 #include "xboard.h"
 
-#define CLASS "XM2089"
+#define CLASS "XM2048"
 
 static XtAppContext app;
 static Widget top, board, message, score[3];
@@ -141,18 +141,18 @@ static XrmOptionDescRec again[XtNumber(options) + 1];
 
 /* What an app-defaults file would say, if there is none. */
 static String fallback[] = {
-    (char *) "XM2089.title: 2089",
-    (char *) "XM2089.iconName: 2089",
-    (char *) "XM2089*board.width: 400",
-    (char *) "XM2089*board.height: 400",
-    (char *) "XM2089*work.marginWidth: 4",
-    (char *) "XM2089*work.marginHeight: 4",
-    (char *) "XM2089*value.marginWidth: 4",
-    (char *) "XM2089*value.marginHeight: 1",
-    (char *) "XM2089*openGame.width: 440",
-    (char *) "XM2089*saveGame.width: 440",
-    (char *) "XM2089*pad.width: 69",
-    (char *) "XM2089*pad.height: 46",
+    (char *) "XM2048.title: 2048",
+    (char *) "XM2048.iconName: 2048",
+    (char *) "XM2048*board.width: 400",
+    (char *) "XM2048*board.height: 400",
+    (char *) "XM2048*work.marginWidth: 4",
+    (char *) "XM2048*work.marginHeight: 4",
+    (char *) "XM2048*value.marginWidth: 4",
+    (char *) "XM2048*value.marginHeight: 1",
+    (char *) "XM2048*openGame.width: 440",
+    (char *) "XM2048*saveGame.width: 440",
+    (char *) "XM2048*pad.width: 69",
+    (char *) "XM2048*pad.height: 46",
     0
 };
 
@@ -508,7 +508,7 @@ static int optionsfile(char *file)
  * asked for later; then the command line (argc and argv as they were
  * before Xt took its part) again over those.  Xrm goes by how specific a
  * resource is, not by which came last, so saved options are written as
- * app.resource (xm2089.size), which nothing in ~/.Xdefaults beats unless
+ * app.resource (xm2048.size), which nothing in ~/.Xdefaults beats unless
  * it says the same, and the options on the command line are the same.
  */
 static void readoptions(int argc, char **argv)
@@ -530,7 +530,7 @@ static void readoptions(int argc, char **argv)
 }
 
 /* Options > Save Options: the board size, colours and arrows, for the
-   next time 2089 starts (undo stays the command line's). */
+   next time 2048 starts (undo stays the command line's). */
 static void saveoptions(void)
 {
     char file[300], text[340];
@@ -546,7 +546,7 @@ static void saveoptions(void)
     if ((f = fopen(file, "w")) == 0)
         ok = 0;
     else {
-        ok = fprintf(f, "! xm2089's options, from Options > Save Options.  Resources, as in\n"
+        ok = fprintf(f, "! xm2048's options, from Options > Save Options.  Resources, as in\n"
                      "! ~/.Xdefaults: these win over those, the command line over these.\n"
                      "%s.size: %d\n%s.colors: %s\n%s.mono: false\n"
                      "%s.extended: %s\n%s.arrows: %s\n", appname, game.size, appname,
@@ -737,7 +737,7 @@ static void asknewgame(int size)
     }
     if (!asknew) {
         asknew = XmCreateQuestionDialog(top, (char *) "newGame", (ArgList) 0, 0);
-        title(asknew, "2089 - New Game");
+        title(asknew, "2048 - New Game");
         settext(asknew, XmNokLabelString, "New Game");
         only(asknew, 1, 1, 0);
         XtAddCallback(asknew, XmNokCallback, newgame, (XtPointer) 0);
@@ -751,7 +751,7 @@ static void asknewgame(int size)
     XtManageChild(asknew);
 }
 
-/* A game number typed in: 0 to 4294967295 (as 2089 -r takes). */
+/* A game number typed in: 0 to 4294967295 (as 2048 -r takes). */
 static void numbered(Widget w, XtPointer client, XtPointer call)
 {
     XmSelectionBoxCallbackStruct *cb = (XmSelectionBoxCallbackStruct *) call;
@@ -786,7 +786,7 @@ static void asknumber(void)
 
     if (!numberdialog) {
         numberdialog = XmCreatePromptDialog(top, (char *) "gameNumber", (ArgList) 0, 0);
-        title(numberdialog, "2089 - New Game from Number");
+        title(numberdialog, "2048 - New Game from Number");
         settext(numberdialog, XmNselectionLabelString, "Game Number (0 to 4294967295):");
         settext(numberdialog, XmNokLabelString, "New Game");
         XtUnmanageChild(XmSelectionBoxGetChild(numberdialog, XmDIALOG_HELP_BUTTON));
@@ -849,7 +849,7 @@ static void clearscores(Widget w, XtPointer client, XtPointer call)
     if (!askclear) {
         askclear = XmCreateQuestionDialog(scoresdialog, (char *) "clearScores",
                                           (ArgList) 0, 0);
-        title(askclear, "2089 - Clear Best Scores");
+        title(askclear, "2048 - Clear Best Scores");
         settext(askclear, XmNokLabelString, "Clear");
         only(askclear, 1, 1, 0);
         /* Return keeps them, as the style guide has it for what can't be undone */
@@ -875,7 +875,7 @@ static void showscores(void)
 
     if (!scoresdialog) {
         scoresdialog = XmCreateInformationDialog(top, (char *) "bestScores", (ArgList) 0, 0);
-        title(scoresdialog, "2089 - Best Scores");
+        title(scoresdialog, "2048 - Best Scores");
         only(scoresdialog, 1, 0, 0);
         form = XtVaCreateManagedWidget("work", xmFormWidgetClass, scoresdialog, (char *) 0);
         table = XtVaCreateManagedWidget("table", xmRowColumnWidgetClass, form,
@@ -946,10 +946,10 @@ static void savestring(void)
     fflush(stdout);
     if (!showsave) {
         showsave = XmCreatePromptDialog(top, (char *) "saveString", (ArgList) 0, 0);
-        title(showsave, "2089 - Save String");
+        title(showsave, "2048 - Save String");
         settext(showsave, XmNselectionLabelString,
                 "This game's save string, to copy.  Paste another\n"
-                "here to play it (or give it to 2089 -l).");
+                "here to play it (or give it to 2048 -l).");
         settext(showsave, XmNokLabelString, "Play");
         settext(showsave, XmNcancelLabelString, "Close");
         XtUnmanageChild(XmSelectionBoxGetChild(showsave, XmDIALOG_HELP_BUTTON));
@@ -1022,7 +1022,7 @@ static void filedialog(int saving)
     if (!*d) {
         *d = XmCreateFileSelectionDialog(top, (char *) (saving ? "saveGame" : "openGame"),
                                          (ArgList) 0, 0);
-        title(*d, saving ? "2089 - Save Game As" : "2089 - Open Game");
+        title(*d, saving ? "2048 - Save Game As" : "2048 - Open Game");
         settext(*d, XmNpattern, "*.2089");
         settext(*d, XmNokLabelString, saving ? "Save" : "Open");
         XtUnmanageChild(XmFileSelectionBoxGetChild(*d, XmDIALOG_HELP_BUTTON));
@@ -1036,7 +1036,7 @@ static void showkeys(void)
 {
     if (!keys) {
         keys = XmCreateInformationDialog(top, (char *) "keys", (ArgList) 0, 0);
-        title(keys, "2089 - Keys");
+        title(keys, "2048 - Keys");
         settext(keys, XmNmessageString,
             "Slide the tiles; two equal tiles that meet join into one.\n"
             "Reach 2048 to win (you can keep going), until no move is left.\n"
@@ -1070,7 +1070,8 @@ static void helpvolume(const char *volume)
     }
     fclose(f);
     /* From /: the viewer takes a file named as the volume in the directory
-       it runs in for the volume itself (/usr/local/bin/2089, say). */
+       it runs in for the volume itself (/usr/local/bin/2089, say, installed
+       with NAME=2089: the volume has the project's name). */
     sprintf(cmd, "cd / && %s -helpVolume %s &", viewer, volume);
     if (system(cmd) != 0)
         showkeys();
@@ -1082,9 +1083,10 @@ static void showabout(void)
 
     if (!about) {
         about = XmCreateInformationDialog(top, (char *) "about", (ArgList) 0, 0);
-        title(about, "2089 - About");
-        sprintf(text, "2089  Version %s\n\n"
-                "2048 in C89, after Gabriele Cirulli's game.\n"
+        title(about, "2048 - About");
+        sprintf(text, "2048\n\n"
+                "2089 version %s: 2048 in C89,\n"
+                "after Gabriele Cirulli's game.\n"
                 "Motif %d.%d.  MIT License.\n\n"
                 "https://github.com/nfinit/2089", T89_VERSION, XmVERSION, XmREVISION);
         settext(about, XmNmessageString, text);
@@ -1311,7 +1313,7 @@ static Widget menus(Widget parent)
     separator(m);
     item(m, "Using Help...", 'U', 0, M_USING, 0);
     separator(m);
-    item(m, "About 2089...", 'A', 0, M_ABOUT, 0);
+    item(m, "About 2048...", 'A', 0, M_ABOUT, 0);
     XtVaSetValues(bar, XmNmenuHelpWidget, cascade, (char *) 0);
 
     XtManageChild(bar);
@@ -1489,15 +1491,15 @@ static void saveyourself(Widget w, XtPointer client, XtPointer call)
     XSetCommand(dpy, XtWindow(top), argv, argc);
 }
 
-/* The window's icon: 2089's, from the desktop's icon path (XMICONSEARCHPATH,
-   where make install-cde puts it), if it's there. */
+/* The window's icon: 2048.l, from the desktop's icon path
+   (XMICONSEARCHPATH, where make install-cde puts it), if it's there. */
 static void icon(void)
 {
     Pixel fg, bg;
     Pixmap p;
 
     XtVaGetValues(top, XmNforeground, &fg, XmNbackground, &bg, (char *) 0);
-    p = XmGetPixmap(XtScreen(top), (char *) "2089.l", fg, bg);
+    p = XmGetPixmap(XtScreen(top), (char *) "2048.l", fg, bg);
     if (p != XmUNSPECIFIED_PIXMAP)
         XtVaSetValues(top, XmNiconPixmap, p, (char *) 0);
 }
@@ -1538,7 +1540,7 @@ int main(int argc, char **argv)
     if (argc == 2 && strcmp(argv[1], "-h") == 0)
         usage(EXIT_SUCCESS);
     if (argc == 2 && strcmp(argv[1], "-v") == 0) {
-        printf("2089 %s (Motif %d.%d)\n", T89_VERSION, XmVERSION, XmREVISION);
+        printf("2048 (2089 %s, Motif %d.%d)\n", T89_VERSION, XmVERSION, XmREVISION);
         return EXIT_SUCCESS;
     }
     if ((args = (char **) malloc((size_t) (argc + 1) * sizeof *args)) == 0)
@@ -1561,7 +1563,7 @@ int main(int argc, char **argv)
         if (strcmp(argv[i], "-h") == 0)
             usage(EXIT_SUCCESS);
         if (strcmp(argv[i], "-v") == 0) {
-            printf("2089 %s (Motif %d.%d)\n", T89_VERSION, XmVERSION, XmREVISION);
+            printf("2048 (2089 %s, Motif %d.%d)\n", T89_VERSION, XmVERSION, XmREVISION);
             return EXIT_SUCCESS;
         }
         if (argv[i][0] != '-' && !file) {

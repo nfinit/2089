@@ -1,20 +1,21 @@
-<!-- 2089.htg - the CDE help volume for xm2089, in HelpTag.  Build it with
+<!-- 2089.htg - the CDE help volume for xm2048, in HelpTag.  The
+     volume keeps the project's name, 2089.  Build it with
      dthelptag 2089 (make install-cde does), which writes 2089.sdl for
      the help viewer.  Author: Claude Opus 5.5 (claude-opus-5-5), October
      2026.  MIT License; see LICENSE. -->
 
 <metainfo>
-<title>2089 Help
+<title>2048 Help
 <copyright>
-2089 is free software under the MIT License.
+2048 is part of 2089, free software under the MIT License.
 2048 is Gabriele Cirulli's game.
 <abstract>
-Help for 2089, the game of 2048 for the desktop.
+Help for 2048, the game for the desktop.
 <\metainfo>
 
-<hometopic>2089 Help
+<hometopic>2048 Help
 
-2089 is the game of 2048 for the desktop.  Slide the tiles on the
+2048 is a game for the desktop.  Slide the tiles on the
 board; when two tiles with the same number meet, they join into one
 worth both.  Join your way up to a 2048 tile to win, and keep going if
 you like, until no move is left.
@@ -25,7 +26,7 @@ you like, until no move is left.
 * <link Menus>Menus<\link>
 * <link Colors>Colors<\link>
 * <link SavedGames>Saved Games<\link>
-* <link Starting>Starting 2089 from a Command<\link>
+* <link Starting>Starting 2048 from a Command<\link>
 <\list>
 
 
@@ -44,7 +45,7 @@ is over.
 
 The best score for each size of board is kept, and shown in the Best
 box.  Scores are kept in the file .2089 in your home folder, which the
-2089 programs for terminals share.
+other 2089 programs share.
 
 
 <s1 id=Keys>Keys and Buttons
@@ -65,7 +66,7 @@ keypad: move.
 
 Or play with the mouse: choose Arrow Buttons from the View menu, and
 click the arrow buttons under the board to move.  A click on one in a
-window behind others brings 2089 forward and moves at once.  New Game
+window behind others brings the game forward and moves at once.  New Game
 and Undo are under the board too.
 
 
@@ -77,19 +78,19 @@ file, show the Save String, and Exit.  Every new game has a number,
 shown on the status line: the same number deals the same game, so you
 can play one again, or give its number to a friend.  New Game from
 Number plays one by its number.
-* Edit: Undo the last move.  Undo is on when 2089 is started from the
+* Edit: Undo the last move.  Undo is on when 2048 is started from the
 desktop, or from a command with <computer>-u<\computer>.
-* View: Arrow Buttons, to play with the mouse.  Start 2089 with
+* View: Arrow Buttons, to play with the mouse.  Start 2048 with
 <computer>-arrows<\computer> to show them from the start.  Best Scores:
 your best score on each size of board, and the top tile in that game.
-Clear one to start that size afresh, or Clear All.  (Another 2089
+Clear one to start that size afresh, or Clear All.  (Another 2048
 playing at the same time may still put back the score it knew.)
 * Options: Board Size, from 3 by 3 to 8 by 8, which starts a new game
 (asking first if one is under way); and the colors of the board (see
 <link Colors>Colors<\link>).  Save Options keeps the board size, the
-colors and the arrow buttons for the next time 2089 starts, in the file
+colors and the arrow buttons for the next time 2048 starts, in the file
 <computer>.xm2089<\computer> in your home directory.
-* Help: this help, the keys, help on using help, and about 2089.
+* Help: this help, the keys, help on using help, and about 2048.
 <\list>
 
 
@@ -105,7 +106,7 @@ Extended Colors to have every tile past 2048 in the original's one
 dark color instead, which also leaves those colors to other programs
 on a display that has few.
 * Desktop Colors: the colors of your desktop palette.  Choose
-another palette in Style Manager, and the next time 2089 starts, its
+another palette in Style Manager, and the next time 2048 starts, its
 board will follow.
 * Black and White: tiles from outlined to reverse video as they grow,
 for monochrome displays.
@@ -126,9 +127,9 @@ When you log out, the game being played is saved with your session,
 and comes back when you log in again.
 
 
-<s1 id=Starting>Starting 2089 from a Command
+<s1 id=Starting>Starting 2048 from a Command
 
-Type <computer>xm2089<\computer> in a terminal, with any of these:
+Type <computer>xm2048<\computer> in a terminal, with any of these:
 
 <list bullet>
 * <computer>-u<\computer>: allow undo.
@@ -145,8 +146,8 @@ scheme.
 * A file name: open a saved game.
 <\list>
 
-When you exit, 2089 prints the command that carries on the game.
+When you exit, 2048 prints the command that carries on the game.
 
-There are 2089 programs for terminals, too: <computer>2089<\computer>,
+There are other versions of 2048, too: <computer>2048<\computer>,
 which plays full screen or a line at a time on any terminal, and
-<computer>x2089<\computer>, which needs nothing but the X Window System.
+<computer>x2048<\computer>, which needs nothing but the X Window System.

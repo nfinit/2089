@@ -1,9 +1,11 @@
 2089: An industry-standard implementation of 2048
 ---------------------------------------------------------------------------
 
-![2089 on the CDE desktop of AIX 4.3.3: the curses and line-mode frontends in dtterm, xm2089, and 2089 in Application Manager](doc/cde-desktop.png)
+![2089 on the CDE desktop of AIX 4.3.3: the curses and line-mode frontends in dtterm, the Motif frontend, and 2048 in Application Manager](doc/cde-desktop.png)
 
 Gabriele Cirulli's [2048](https://github.com/gabrielecirulli/2048) is a famously addictive, simple game with many adaptations and ports across different platforms. **2089** is yet another one of these projects, but unlike most others, the goal from the start is to run on _anything_. 2089's modular architecture supports all kinds of potential "frontends" to a shared core engine, from line-mode terminal adaptations running on hardcopy teletypes to server-side CGI interfaces, all written in standard C89 for maximum portability.
+
+2089 is the project and its engine; the programs it builds are named after the game itself: `2048` on a terminal, `x2048` and `xm2048` under X, and `2048.exe` on Windows CE. Where another 2048 is installed already, `make install NAME=2089` installs them as `2089`, `x2089` and `xm2089` instead.
 
 ## Bundled frontends
 - VT52+ `curses` TUI with up to 256-color support
@@ -27,7 +29,7 @@ cd 2089-1.0.0-aix4.3.3-ppc
 ```
 
 Run as root, `install.sh` installs for every user; otherwise, give it a place of your
-own with `-p $HOME`, and `-c` puts 2089 on your own desktop (in `~/.dt`). `-n` shows
+own with `-p $HOME`, and `-c` puts 2048 on your own desktop (in `~/.dt`). `-n` shows
 what it would do without doing it. On other systems, build from source.
 
 ## Build requirements
@@ -41,25 +43,31 @@ On Unix-like systems:
 
 ```sh
 make                # the text frontend and the tests, plus the full program
-                    # (frontend/curses/2089) if a curses library can be found
+                    # (frontend/curses/2048) if a curses library can be found
 make text           # the text frontend and the tests only
 make run            # build, then play (make run ARGS="-u -s 5" passes options)
 make check          # run the tests
 ```
 
-`make install` copies the program to `/usr/local/bin` (the full program if it was
-built, else the text frontend), with `x2089` and `xm2089` too if `make x11` built
-them, and their manual pages, `2089(6)`, `x2089(6)` and `xm2089(6)`, to
-`/usr/local/man/man6`. Name another place with `PREFIX`, such as your own `bin`:
+`make install` copies the program to `/usr/local/bin` as `2048` (the full program if
+it was built, else the text frontend), with `x2048` and `xm2048` too if `make x11`
+built them, and their manual pages, `2048(6)`, `x2048(6)` and `xm2048(6)`, to
+`/usr/local/man/man6`. Name another place with `PREFIX`, such as your own `bin`, and
+other names with `NAME`, if another 2048 is in the way:
 
 ```sh
-make x11 install PREFIX=$HOME       # ~/bin/2089 ... and ~/man/man6/2089.6 ...
+make x11 install PREFIX=$HOME       # ~/bin/2048 ... and ~/man/man6/2048.6 ...
+make x11 install NAME=2089          # 2089, x2089 and xm2089, and 2089(6) ...
 ```
+
+The programs go by the names they're run as, in their messages and in the command
+that carries on a game. Their files keep the project's name whatever the programs are
+called: `~/.2089`, `~/.xm2089` and saved games (`*.2089`).
 
 The pages are plain `-man` source, which `man` formats itself. AIX's `man` looks only
 in `/usr/share/man` and `/usr/dt/man` unless told otherwise: put
 `MANPATH=/usr/local/man:/usr/share/man:/usr/dt/man` in `/etc/environment` or your
-profile, or try one with `man -M /usr/local/man 2089`.
+profile, or try one with `man -M /usr/local/man 2048`.
 
 `make` uses `cc` by default; name another compiler with `CC`:
 
@@ -73,14 +81,14 @@ the compiler where the headers are; for the full program, add `-DT89_CURSES`,
 `frontend/curses/curses.c` and the curses library:
 
 ```sh
-cc -I. -Ifrontend -o 2089 frontend/main.c frontend/text/text.c frontend/common.c 2089.c rng89.c
-cc -I. -Ifrontend -DT89_CURSES -o 2089 frontend/main.c frontend/text/text.c \
+cc -I. -Ifrontend -o 2048 frontend/main.c frontend/text/text.c frontend/common.c 2089.c rng89.c
+cc -I. -Ifrontend -DT89_CURSES -o 2048 frontend/main.c frontend/text/text.c \
     frontend/curses/curses.c frontend/common.c 2089.c rng89.c -lcurses
 ```
 
 The core needs no C library at all, so it builds for freestanding targets too. The text
 frontend needs only the standard C89 library: it works on any terminal, from a teletype
-up (`2089 -h` for options; `-k` gives a compact display for slow lines). The full
+up (`2048 -h` for options; `-k` gives a compact display for slow lines). The full
 program plays full screen through curses, and falls back to line mode by itself when
 the terminal can't (a pipe, an unknown or hardcopy terminal, a screen too small for the
 board) or when asked with `-t`. It needs an X/Open curses (SVR4 curses, ncurses, NetBSD curses,
@@ -88,7 +96,7 @@ PDCurses); if the library isn't found (`make` tries `-lcurses`, `-lncurses`, and
 `-ltermcap`), name it: `make CURSES='-L/opt/lib -lcurses'`.
 
 Full screen, the best score for each board size is kept in `~/.2089`, as the save
-string of the game that made it (so `2089 -l` brings it back). To keep it somewhere
+string of the game that made it (so `2048 -l` brings it back). To keep it somewhere
 else, build with `-DT89_SCORES='"/path/to/file"'`.
 
 ### X11
@@ -96,8 +104,8 @@ else, build with `-DT89_SCORES='"/path/to/file"'`.
 Two programs play in a window of their own under the X Window System, sharing the
 board code in `frontend/x11`:
 
-- `x2089` (`frontend/x11/xlib`) needs only Xlib (`-lX11`), so it builds wherever X11 does.
-- `xm2089` (`frontend/x11/motif`) is a Motif-native application (Motif 2.0 or later)
+- `x2048` (`frontend/x11/xlib`) needs only Xlib (`-lX11`), so it builds wherever X11 does.
+- `xm2048` (`frontend/x11/motif`) is a Motif-native application (Motif 2.0 or later)
   that runs on its own under any window manager and integrates with CDE where there
   is one (below). It's as compact as CDE's own tools: menus, the scores in sunken
   fields, tiles raised with Motif bevels, optional arrow buttons to play with the mouse
@@ -109,7 +117,7 @@ board code in `frontend/x11`:
   original's one dark color.
 
 ```sh
-make x11                    # x2089, and xm2089 if Motif can be found
+make x11                    # x2048, and xm2048 if Motif can be found
 make xlib                   # or one at a time
 make motif
 make x11 X11INC=-I/usr/X11R6/include X11LIB="-L/usr/X11R6/lib -lX11" \
@@ -121,14 +129,14 @@ on `PATH`):
 
 ```sh
 cd frontend/x11 && xmkmf -a && make         # both
-cd frontend/x11/xlib && xmkmf && make       # x2089 alone, without Motif
+cd frontend/x11/xlib && xmkmf && make       # x2048 alone, without Motif
 ```
 
-Both take the usual X options (`-display`, `-geometry`; `x2089` also `-fn` for its text
-font, `xm2089` everything Xt takes) and `-mono`, besides `-u`, `-s`, `-r` and `-l`. As
-resources: `x2089.geometry`, `x2089.font`, `x2089.mono: true`; `XM2089*undo: true`,
-`XM2089*colors: game`, `desktop` or `mono`, `XM2089*extended: false`, `XM2089*size: 5`;
-`xm2089`'s Options > Save Options writes its settings to `~/.xm2089` (resources, over
+Both take the usual X options (`-display`, `-geometry`; `x2048` also `-fn` for its text
+font, `xm2048` everything Xt takes) and `-mono`, besides `-u`, `-s`, `-r` and `-l`. As
+resources: `x2048.geometry`, `x2048.font`, `x2048.mono: true`; `XM2048*undo: true`,
+`XM2048*colors: game`, `desktop` or `mono`, `XM2048*extended: false`, `XM2048*size: 5`;
+`xm2048`'s Options > Save Options writes its settings to `~/.xm2089` (resources, over
 those in `~/.Xdefaults`, under the command line). Windows can be resized. They play
 in the original game's colors where the display has them (past 2048, greens as in the
 later mobile versions, then blues and violets of our own), and in black and white
@@ -138,8 +146,8 @@ best scores are kept in the same
 
 #### On the CDE desktop
 
-`make install-cde` puts `xm2089` on the CDE desktop as if it came with it: an action
-and icons, so that 2089 is in Application Manager (in a Games group) and saved games
+`make install-cde` puts `xm2048` on the CDE desktop as if it came with it: an action
+and icons, so that 2048 is in Application Manager (in a Games group) and saved games
 (`*.2089`) open from File Manager, and a help volume, built with CDE's `dthelptag`, for
 Help > Overview. The game being played is saved with the session when you log out, and
 comes back when you log in. For yourself (in `~/.dt`):
@@ -149,12 +157,13 @@ make x11 install install-cde PREFIX=$HOME
 ```
 
 or for every user, as root: `make x11 install install-cde DTDIR=/etc/dt/appconfig DTLANG=/C`.
+With `NAME`, give it to both: the action runs `xm$(NAME)`.
 Then choose Reload Actions and Reload Applications in Application Manager's
 Desktop_Tools, or log out and in again.
 
 ### Windows CE
 
-`frontend/wince` is 2089 for Windows CE 2.0 and later, made for the half-VGA (640 x
+`frontend/wince` is 2048 for Windows CE 2.0 and later, made for the half-VGA (640 x
 240) screens of handheld PCs such as the HP 620LX. Full screen, the board fills the
 screen above the taskbar, with tiles as wide as the screen makes them, and a panel
 beside it holds a command bar (Game and Options menus, a button to float the board,
@@ -168,10 +177,10 @@ screen.
 Play with the arrow keys (or the terminal frontends' keys), or drag the stylus
 across the board. Tap the board, or Alt+tap, for the menu. Undo is off unless
 Options > Allow Undo is checked. The game, the options and the best score for each
-size are kept in the registry (`HKEY_CURRENT_USER\Software\2089`), so 2089 carries
-on where it left off. Save strings go to and from other 2089s through the clipboard
+size are kept in the registry (`HKEY_CURRENT_USER\Software\2089`), so 2048 carries
+on where it left off. Save strings go to and from the other 2089 programs through the clipboard
 (Save String > Copy and Paste). Tiles are raised out of the board with CE's own 3D
-edges, in shades of their colors, as `xm2089`'s are with Motif's: the original's
+edges, in shades of their colors, as `xm2048`'s are with Motif's: the original's
 colors, and past 2048 ours. Grey screens get black and white (Options > Black and
 White, or `c`).
 
@@ -179,20 +188,20 @@ Build it with Visual C++ 6.0 and the Windows CE Toolkit, with the H/PC 2.0 SDK:
 
 1. Copy `2089.c`, `2089.h`, `rng89.c`, `rng89.h` and `frontend/wince` to the
    build machine, keeping them where they are relative to each other.
-2. Open `frontend\wince\2089.dsw`, and choose the configuration for the device:
+2. Open `frontend\wince\2048.dsw`, and choose the configuration for the device:
    `Win32 (WCE SH3) Release` for SH3 machines (the HP 620LX), `Win32 (WCE MIPS)
    Release` for MIPS ones, or `Win32 (WCE x86em)` for the emulator.
-3. Build, and copy `2089.exe` (for SH3, from `WCESH3Rel`) to the device.
+3. Build, and copy `2048.exe` (for SH3, from `WCESH3Rel`) to the device.
 
 To make an installer instead, put the SH3 build at
-`frontend/wince/bin/VERSION/sh3/2089.exe` and run `make wincedist` (Python 3; `make
+`frontend/wince/bin/VERSION/sh3/2048.exe` and run `make wincedist` (Python 3; `make
 wincedist CABCPU=mips` for `bin/VERSION/mips`). That gives two files in
 `frontend/wince/bin/VERSION`:
 
-- `2089-VERSION-hpc-sh3.cab`: tap it on the device, and it installs 2089 in
-  `\Program Files\2089`, with shortcuts on the desktop and in Start > Programs >
+- `2089-VERSION-hpc-sh3.cab`: tap it on the device, and it installs 2048 in
+  `\Program Files\2048`, with shortcuts on the desktop and in Start > Programs >
   Games, and lists it in Control Panel > Remove Programs to take it all away again.
-- `2089-VERSION-hpc-sh3.zip`: `2089.exe` alone (and the license), to copy to a card
+- `2089-VERSION-hpc-sh3.zip`: `2048.exe` alone (and the license), to copy to a card
   or anywhere else and run from there.
 
 `make cab` makes the cabinet only. `dist/wince/mkcab.py` builds it, and `mkcab.py

@@ -134,6 +134,7 @@ void f89_defaults(struct f89_options *o)
     o->forced = 0;
     o->ascii = 0;
     o->cells = F89_CELLS_AUTO;
+    o->name = "2048";
 }
 
 /*
