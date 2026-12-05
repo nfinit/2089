@@ -13,9 +13,10 @@
  * every copy taken to the build machine, so that the program on the
  * device says which source it came from.
  */
-#define W89_BUILD 16
+#define W89_BUILD 20
 
-#define IDI_2048    101
+/* The icon is 1, as in SQLite/CE and Palmweaver, which CE 2.0 shows well. */
+#define IDI_2048    1
 #define IDD_NUMBER  102
 #define IDB_TOOLBAR 103             /* the command bar's button */
 #define IDC_NUMBER  1001
