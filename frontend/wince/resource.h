@@ -13,7 +13,7 @@
  * every copy taken to the build machine, so that the program on the
  * device says which source it came from.
  */
-#define W89_BUILD 20
+#define W89_BUILD 23
 
 /* The icon is 1, as in SQLite/CE and Palmweaver, which CE 2.0 shows well. */
 #define IDI_2048    1
