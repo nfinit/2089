@@ -15,7 +15,7 @@
 #                        make x11 install PREFIX=$HOME
 #   make install-cde     put xm2089 on the CDE desktop (see below)
 #   make bindist         a binary distribution for AIX (see below)
-#   make cab             a Windows CE installation cabinet (see below)
+#   make wincedist       a Windows CE cabinet and zip (see below; make cab: the cabinet)
 #   make CC=c89 CFLAGS=-O
 #
 # Developer checks (gcc): make strict, make strict-x11, make strict-wince
@@ -246,20 +246,33 @@ bindist:
 	    $$d/cde/help/* && \
 	tar -cf $$d.tar $$d && compress $$d.tar && rm -rf $$d && ls -l $$d.tar.Z
 
-# A Windows CE installation cabinet: 2089-VERSION-hpc-sh3.cab, which installs
-# 2089 in \Program Files\2089 with shortcuts on the desktop and in Programs >
-# Games when it is tapped on the device.  Build 2089.exe first with VC++ and
-# the Windows CE Toolkit (see README.md) and put it at WINCEEXE; then
-#     make cab                  (or make cab CABCPU=mips WINCEEXE=.../WMIPSRel/2089.exe)
-# python3 dist/wince/mkcab.py dump FILE.cab shows what any CE cabinet installs.
+# A Windows CE installation cabinet, which installs 2089 in \Program Files\2089
+# with shortcuts on the desktop and in Programs > Games when it is tapped on the
+# device, and a zip of the program alone, to copy anywhere.  Release builds from
+# VC++ and the Windows CE Toolkit (see README.md) go in
+# frontend/wince/bin/VERSION/CPU/2089.exe (sh3, mips); then
+#     make wincedist            (or make wincedist CABCPU=mips)
+# makes 2089-VERSION-hpc-CPU.cab and .zip in frontend/wince/bin/VERSION; make cab
+# makes the cabinet only.  python3 dist/wince/mkcab.py dump FILE.cab shows what
+# any CE cabinet installs.
 PYTHON = python3
-WINCEEXE = frontend/wince/WCESH3Rel/2089.exe
+WINCEBIN = frontend/wince/bin
 CABCPU = sh3
 
 cab:
-	@test -f $(WINCEEXE) || { echo "2089: make cab needs $(WINCEEXE), built with the CE Toolkit"; exit 1; }
-	v=`sed -n 's/^#define T89_VERSION "\(.*\)"/\1/p' 2089.h`; \
-	$(PYTHON) dist/wince/mkcab.py build --cpu $(CABCPU) --version $$v $(WINCEEXE)
+	@v=`sed -n 's/^#define T89_VERSION "\(.*\)"/\1/p' 2089.h`; \
+	exe=$(WINCEBIN)/$$v/$(CABCPU)/2089.exe; \
+	test -f $$exe || { echo "2089: make cab needs $$exe, built with the CE Toolkit"; exit 1; }; \
+	echo $(PYTHON) dist/wince/mkcab.py build --cpu $(CABCPU) -o $(WINCEBIN)/$$v/2089-$$v-hpc-$(CABCPU).cab $$exe; \
+	$(PYTHON) dist/wince/mkcab.py build --cpu $(CABCPU) -o $(WINCEBIN)/$$v/2089-$$v-hpc-$(CABCPU).cab $$exe
+
+# The zip: 2089.exe and LICENSE.txt (CRLF), nothing else.
+wincedist: cab
+	@v=`sed -n 's/^#define T89_VERSION "\(.*\)"/\1/p' 2089.h`; \
+	d=$(WINCEBIN)/$$v/$(CABCPU); z=$(WINCEBIN)/$$v/2089-$$v-hpc-$(CABCPU).zip; \
+	sed 's/$$/\r/' LICENSE > $$d/LICENSE.txt && rm -f $$z && \
+	$(PYTHON) -m zipfile -c $$z $$d/2089.exe $$d/LICENSE.txt && \
+	$(PYTHON) -m zipfile -l $$z && ls -l $(WINCEBIN)/$$v
 
 # The X11 frontends under the same warnings (needs the X and Motif headers).
 strict-x11:

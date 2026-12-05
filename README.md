@@ -184,12 +184,19 @@ Build it with Visual C++ 6.0 and the Windows CE Toolkit, with the H/PC 2.0 SDK:
    Release` for MIPS ones, or `Win32 (WCE x86em)` for the emulator.
 3. Build, and copy `2089.exe` (for SH3, from `WCESH3Rel`) to the device.
 
-To make an installer instead, put the SH3 build at `frontend/wince/WCESH3Rel/2089.exe`
-and run `make cab` (Python 3). That gives `2089-VERSION-hpc-sh3.cab`: tap it on the
-device, and it installs 2089 in `\Program Files\2089`, with shortcuts on the desktop
-and in Start > Programs > Games, and lists it in Control Panel > Remove Programs to
-take it all away again. `dist/wince/mkcab.py` builds it, and `mkcab.py dump` shows
-what any CE cabinet holds and would install.
+To make an installer instead, put the SH3 build at
+`frontend/wince/bin/VERSION/sh3/2089.exe` and run `make wincedist` (Python 3; `make
+wincedist CABCPU=mips` for `bin/VERSION/mips`). That gives two files in
+`frontend/wince/bin/VERSION`:
+
+- `2089-VERSION-hpc-sh3.cab`: tap it on the device, and it installs 2089 in
+  `\Program Files\2089`, with shortcuts on the desktop and in Start > Programs >
+  Games, and lists it in Control Panel > Remove Programs to take it all away again.
+- `2089-VERSION-hpc-sh3.zip`: `2089.exe` alone (and the license), to copy to a card
+  or anywhere else and run from there.
+
+`make cab` makes the cabinet only. `dist/wince/mkcab.py` builds it, and `mkcab.py
+dump` shows what any CE cabinet holds and would install.
 
 `make strict-wince` compiles the frontend against desktop Win32 headers with
 mingw-w64 (`i686-w64-mingw32-gcc`) as a check on C89 and types. It says nothing

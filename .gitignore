@@ -96,3 +96,5 @@ frontend/wince/*.aps
 frontend/wince/*.res
 frontend/wince/*.mak
 frontend/wince/*.dep
+# Windows CE release builds and their cabinets (make cab)
+frontend/wince/bin/
