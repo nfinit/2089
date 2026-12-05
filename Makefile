@@ -15,6 +15,7 @@
 #                        make x11 install PREFIX=$HOME
 #   make install-cde     put xm2089 on the CDE desktop (see below)
 #   make bindist         a binary distribution for AIX (see below)
+#   make cab             a Windows CE installation cabinet (see below)
 #   make CC=c89 CFLAGS=-O
 #
 # Developer checks (gcc): make strict, make strict-x11, make strict-wince
@@ -244,6 +245,21 @@ bindist:
 	chmod 644 $$d/README $$d/LICENSE $$d/man/man6/* $$d/cde/types/* $$d/cde/icons/* \
 	    $$d/cde/help/* && \
 	tar -cf $$d.tar $$d && compress $$d.tar && rm -rf $$d && ls -l $$d.tar.Z
+
+# A Windows CE installation cabinet: 2089-VERSION-hpc-sh3.cab, which installs
+# 2089 in \Program Files\2089 with shortcuts on the desktop and in Programs >
+# Games when it is tapped on the device.  Build 2089.exe first with VC++ and
+# the Windows CE Toolkit (see README.md) and put it at WINCEEXE; then
+#     make cab                  (or make cab CABCPU=mips WINCEEXE=.../WMIPSRel/2089.exe)
+# python3 dist/wince/mkcab.py dump FILE.cab shows what any CE cabinet installs.
+PYTHON = python3
+WINCEEXE = frontend/wince/WCESH3Rel/2089.exe
+CABCPU = sh3
+
+cab:
+	@test -f $(WINCEEXE) || { echo "2089: make cab needs $(WINCEEXE), built with the CE Toolkit"; exit 1; }
+	v=`sed -n 's/^#define T89_VERSION "\(.*\)"/\1/p' 2089.h`; \
+	$(PYTHON) dist/wince/mkcab.py build --cpu $(CABCPU) --version $$v $(WINCEEXE)
 
 # The X11 frontends under the same warnings (needs the X and Motif headers).
 strict-x11:
