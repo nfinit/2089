@@ -167,19 +167,16 @@ Desktop_Tools, or log out and in again.
 240) screens of handheld PCs such as the HP 620LX. Full screen, the board fills the
 screen above the taskbar, with tiles as wide as the screen makes them, and a panel
 beside it holds a command bar (Game and Options menus, a button to float the board,
-? and X), the score, the best score, the moves, the game's number, and New and Size
-buttons. The command bar's button (or Options > Floating Window, or `f`) puts the
+? and X), the score, the best score, the moves, and New and Size buttons. The command bar's button (or Options > Floating Window, or `f`) puts the
 board in a small window of its own instead, with square tiles, and the score, OK and
 X in its caption. You can drag that window about over other programs, and keep it on
 top of them with Options > Always on Top. Its OK (or `f`) brings it back to full
 screen.
 
 Play with the arrow keys (or the terminal frontends' keys), or drag the stylus
-across the board. Tap the board, or Alt+tap, for the menu. Undo is off unless
-Options > Allow Undo is checked. The game, the options and the best score for each
+across the board. Alt+tap the board, or press Space, for the menu. The game, the options and the best score for each
 size are kept in the registry (`HKEY_CURRENT_USER\Software\2089`), so 2048 carries
-on where it left off. Save strings go to and from the other 2089 programs through the clipboard
-(Save String > Copy and Paste). Tiles are raised out of the board with CE's own 3D
+on where it left off. Tiles are raised out of the board with CE's own 3D
 edges, in shades of their colors, as `xm2048`'s are with Motif's: the original's
 colors, and past 2048 ours. Grey screens get black and white (Options > Black and
 White, or `c`).
@@ -192,6 +189,14 @@ Build it with Visual C++ 6.0 and the Windows CE Toolkit, with the H/PC 2.0 SDK:
    `Win32 (WCE SH3) Release` for SH3 machines (the HP 620LX), `Win32 (WCE MIPS)
    Release` for MIPS ones, or `Win32 (WCE x86em)` for the emulator.
 3. Build, and copy `2048.exe` (for SH3, from `WCESH3Rel`) to the device.
+
+Game numbers and save strings are left out of the CE build unless
+`frontend/wince/resource.h` sets `W89_SHARE` to 1. Then the Game menu also has Game
+Number... (each new game's number; the same number deals the same tiles) and Copy Game
+and Paste Game, which carry a game to and from the other 2089 programs as a save
+string through the clipboard.
+Undo is left out too unless `W89_UNDO` is 1: then Options > Allow Undo turns it on,
+and Game > Undo, an Undo button on the panel and `u` take back the last move.
 
 To make an installer instead, put the SH3 build at
 `frontend/wince/bin/VERSION/sh3/2048.exe` and run `make wincedist` (Python 3; `make

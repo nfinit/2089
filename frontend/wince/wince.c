@@ -8,26 +8,36 @@
  *     taskbar, its tiles as wide as the screen makes them (about 100 x 48
  *     pixels on a 640 x 240 screen), with a panel beside it: a command bar
  *     (Game and Options menus, a button to float the board, ? and X), the
- *     score, the best score for the board size, the moves and the game's
- *     number, a line or two about the game, and New, Size and Undo (if
- *     allowed) buttons.
+ *     score, the best score for the board size and the moves, a few lines
+ *     about the game, and New and Size buttons (and Undo, below).
  *   - A floating window: square tiles in a small captioned window, which
  *     can be dragged about over other programs (and kept on top of them,
  *     Options > Always on Top).  The score is in the caption, with OK (back to
  *     full screen) and X.
  *
  * Play with the arrow keys (or w a s d, h j k l, 8 4 2 6), or drag the
- * stylus across the board.  A tap on the board (or Alt+tap anywhere, or
- * Space) brings up the menu.  The other keys are the terminal frontends':
- * n new game, u undo, p copy the save string, c black and white, ? help, q quit;
- * and f for the floating window.  Undo is off unless allowed (Options >
- * Allow Undo).
+ * stylus across the board.  Alt+tap anywhere, or Space, brings up the
+ * menu (a plain tap does nothing: a short drag isn't taken for one).  The
+ * other keys are the terminal frontends':
+ * n new game, c black and white, ? help, q quit; and f for the floating
+ * window.
  *
  * The game being played, the options and the best score for each board
  * size (as save strings, as ~/.2089 keeps them) are kept in the registry,
  * under HKEY_CURRENT_USER\Software\2089, so 2048 carries on where it left
- * off.  Save strings go to and from other 2089 programs through the
- * clipboard.
+ * off.
+ *
+ * Built with W89_SHARE 1 (resource.h), the Game menu also has Game
+ * Number... (each new game's number, its seed: the same number deals the
+ * same tiles) and Copy Game and Paste Game (the game as a save string, to
+ * and from other 2089 programs through the clipboard; p copies).  They are
+ * left out by default: the registry already keeps the game between
+ * sessions, and few players want more.
+ *
+ * Built with W89_UNDO 1, there is undo, as the terminal frontends have it:
+ * Options > Allow Undo turns it on, and then Game > Undo, an Undo button
+ * on the panel and u take back the last move.  It's left out by default:
+ * starting over is part of 2048.
  *
  * Windows CE 2.0 has a subset of Win32, and Unicode only.  This uses
  * nothing outside the subset: no TextOut (DrawTextW), no lines (FillRect),
@@ -74,11 +84,11 @@
  */
 #define C_NEW     101
 #define C_SIZEBTN 102           /* the Size button: the size menu */
-#define C_UNDO    103
+#define C_UNDO    103           /* W89_UNDO */
 #define C_NUMBER  105
 #define C_COPY    106
 #define C_PASTE   107
-#define C_UNDOOK  108           /* Allow Undo */
+#define C_UNDOOK  108           /* Allow Undo (W89_UNDO) */
 #define C_FLOAT   109
 #define C_ONTOP   110
 #define C_BEST    111
@@ -92,7 +102,7 @@
    (the command bar's own button, say) is done with the window. */
 #define W89_FLOAT (WM_USER + 1)
 
-#define NBUTTONS 3              /* New, Size, Undo: C_NEW + i */
+#define NBUTTONS (2 + W89_UNDO) /* New, Size, Undo: C_NEW + i */
 
 #define NTILES 20               /* 2 to 524288, then one for all larger */
 #define FRAME 2                 /* the sunken frame around the board */
@@ -107,15 +117,20 @@ static HWND button[NBUTTONS];   /* the panel's, full screen only */
 static HWND barwin, cmdbar;     /* the panel's command bar, and its parent */
 static int barw, barh;          /* that parent's size (barh 0 if none) */
 
-static struct t89_game game, before;
+static struct t89_game game;
+#if W89_UNDO
+static struct t89_game before;
 static int canundo;             /* before holds the game before the last move */
+#endif
 static unsigned long number;    /* this game's number (its seed), */
 static int known;               /* ... if it has one */
 static const WCHAR *note;       /* something to say until the next move */
 static int justwon;             /* the last move reached 2048 */
 
 static struct {
+#if W89_UNDO
     int undo;                   /* allowed */
+#endif
     int floating;
     int ontop;                  /* the floating window over the rest */
     int mono;                   /* black and white, not colors */
@@ -339,7 +354,9 @@ static void load(void)
     dc = GetDC(NULL);
     deep = GetDeviceCaps(dc, BITSPIXEL) * GetDeviceCaps(dc, PLANES) >= 8;
     ReleaseDC(NULL, dc);
+#if W89_UNDO
     opt.undo = getnum(k, L"Undo", 0) != 0;
+#endif
     opt.floating = getnum(k, L"Floating", 0) != 0;
     opt.ontop = getnum(k, L"OnTop", 0) != 0;
     opt.mono = getnum(k, L"Mono", !deep) != 0;
@@ -375,7 +392,9 @@ static void save(void)
 
     if (k == NULL)
         return;
+#if W89_UNDO
     setnum(k, L"Undo", (unsigned long) opt.undo);
+#endif
     setnum(k, L"Floating", (unsigned long) opt.floating);
     setnum(k, L"OnTop", (unsigned long) opt.ontop);
     setnum(k, L"Mono", (unsigned long) opt.mono);
@@ -660,6 +679,8 @@ static void field(HDC dc, int x, int y, int w, int h, const WCHAR *s)
 #define PM 6                    /* margin */
 #define PLABEL 46               /* label column */
 #define PROW 24                 /* a row of the fields */
+#define NFIELDS 3               /* Score, Best, Moves */
+#define STATUSLEN 160           /* the text under them, its NUL too */
 #define PFIELD 20               /* a field's height */
 #define PBUTTON 24              /* a button's height */
 
@@ -676,30 +697,27 @@ static void about(WCHAR *line)
     if (note)
         p = put(p, note);
     else if (over())
-        p = put(p, opt.undo && canundo ? L"No moves left. Undo, or start a new game."
-                : L"No moves left. Tap New for another game.");
+        p = put(p, L"No moves left!");
     else if (game.moves == 0)
-        p = put(p, L"Arrow keys, or drag across the board, to play. Tap the board for the menu.");
-    else if (!known)
-        p = put(p, L"A game from a save string.");
+        p = put(p, L"Use the arrow keys or drag the stylus across the board to play");
     *p = 0;
 }
 
 static int buttontop(void);
 
 /*
- * The panel under its command bar: the score, the best score, the moves
- * and the game's number in sunken fields (the number empty for a game from
- * a save string), then what there is to say about the game.  All of it if
- * all is set; otherwise only the fields and the status text that changed
- * since it was last drawn, each part drawn marked for painting.  Text is
- * slow to draw on a device, and a move changes two or three fields.
+ * The panel under its command bar: the score, the best score and the moves
+ * in sunken fields, then what there is to say about the game.  All of it
+ * if all is set; otherwise only the fields and the status text that
+ * changed since it was last drawn, each part drawn marked for painting.
+ * Text is slow to draw on a device, and a move changes two or three
+ * fields.
  */
 static void drawpanel(HDC dc, int all)
 {
-    static const WCHAR *label[4] = { L"Score", L"Best", L"Moves", L"Game" };
-    static WCHAR shown[4][16], shownline[96];
-    WCHAR value[4][16], line[96];
+    static const WCHAR *label[NFIELDS] = { L"Score", L"Best", L"Moves" };
+    static WCHAR shown[NFIELDS][16], shownline[STATUSLEN];
+    WCHAR value[NFIELDS][16], line[STATUSLEN];
     RECT r;
     HFONT was;
     int i, j, x = panelx + PM, w = width - panelx - 2 * PM, top = barh + 4;
@@ -707,15 +725,12 @@ static void drawpanel(HDC dc, int all)
     putnum(value[0], game.score, 1);
     putnum(value[1], bestscore[game.size] > game.score ? bestscore[game.size] : game.score, 1);
     putnum(value[2], game.moves, 1);
-    value[3][0] = 0;
-    if (known)
-        putnum(value[3], number, 0);
     about(line);
     was = (HFONT) SelectObject(dc, labelfont);
     SetBkMode(dc, TRANSPARENT);
     if (all)
         syscolor(dc, panelx, barh, width - panelx, height - barh, COLOR_BTNFACE);
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < NFIELDS; i++) {
         if (all) {
             SelectObject(dc, labelfont);
             SetTextColor(dc, GetSysColor(COLOR_BTNTEXT));
@@ -737,7 +752,7 @@ static void drawpanel(HDC dc, int all)
     for (j = 0; line[j] && line[j] == shownline[j]; j++)
         ;
     if (all || line[j] != shownline[j]) {
-        SetRect(&r, x, top + 4 * PROW + 2, x + w, buttontop() - 4);
+        SetRect(&r, x, top + NFIELDS * PROW + 2, x + w, buttontop() - 4);
         if (!all) {
             syscolor(dc, r.left, r.top, r.right - r.left, r.bottom - r.top, COLOR_BTNFACE);
             InvalidateRect(mainwin, &r, FALSE);
@@ -836,7 +851,7 @@ static int floatside(int n)
 
 /*
  * Place the buttons (full screen): New and Size along the bottom, Undo
- * above them if it's allowed.
+ * (W89_UNDO) above them if it's allowed.
  */
 static void placebuttons(void)
 {
@@ -847,14 +862,22 @@ static void placebuttons(void)
         return;
     MoveWindow(button[0], x, y2, half, PBUTTON, TRUE);
     MoveWindow(button[1], x + w - half, y2, half, PBUTTON, TRUE);
+#if W89_UNDO
     MoveWindow(button[2], x, y1, w, PBUTTON, TRUE);
     ShowWindow(button[2], opt.undo ? SW_SHOW : SW_HIDE);
+#else
+    (void) y1;
+#endif
 }
 
 /* Where the buttons start: the status lines end above them. */
 static int buttontop(void)
 {
-    return height - PM - PBUTTON - (opt.undo ? PBUTTON + 4 : 0);
+#if W89_UNDO
+    if (opt.undo)
+        return height - PM - 2 * PBUTTON - 4;
+#endif
+    return height - PM - PBUTTON;
 }
 
 /* The Size button says the size. */
@@ -1094,40 +1117,49 @@ static void deal(int size, unsigned long n)
         return;
     number = n;
     known = 1;
+#if W89_UNDO
     canundo = 0;
+#endif
     justwon = 0;
     note = NULL;
     reshape();
 }
 
-/* Is it all right to drop the game being played?  Asks if it's under way. */
-static int mayend(const WCHAR *what)
+/*
+ * New Game: all right to drop the game being played?  Asks only if it's
+ * under way.  Choosing a size, a game number or a pasted game is
+ * deliberate enough not to ask.
+ */
+static int mayend(void)
 {
-    WCHAR s[160], *p;
-
     if (game.moves == 0 || over())
         return 1;
-    p = put(s, what);
-    put(p, L" This game will be lost.");
-    return MessageBoxW(mainwin, s, L"2048", MB_YESNO | MB_ICONQUESTION) == IDYES;
+    return MessageBoxW(mainwin, L"Start a new game?", L"2048", MB_YESNO | MB_ICONQUESTION) == IDYES;
 }
 
 static void play(int dir)
 {
+#if W89_UNDO
     struct t89_game was;
+#endif
     struct t89_result r;
 
+#if W89_UNDO
     was = game;
+#endif
     if (!t89_move(&game, dir, &r))
         return;
+#if W89_UNDO
     before = was;
     canundo = 1;
+#endif
     justwon = (r.events & T89_EV_WON) != 0;
     note = justwon ? L"2048! Keep going if you like." : NULL;
     noterecord();
     redraw();
 }
 
+#if W89_UNDO
 static void undo(void)
 {
     if (!opt.undo || !canundo)
@@ -1138,7 +1170,9 @@ static void undo(void)
     note = NULL;
     redraw();
 }
+#endif
 
+#if W89_SHARE
 static void copysave(void)
 {
     char s[T89_SAVELEN];
@@ -1157,7 +1191,7 @@ static void copysave(void)
             LocalFree(h);
     }
     CloseClipboard();
-    note = L"Save string copied: paste it into another 2048 to carry on there.";
+    note = L"Game copied";
     redraw();
 }
 
@@ -1189,23 +1223,23 @@ static void pastesave(void)
     }
     CloseClipboard();
     if (!ok) {
-        MessageBoxW(mainwin, L"The clipboard doesn't hold a 2048 save string.", L"2048",
+        MessageBoxW(mainwin, L"No valid 2048 game in the clipboard", L"2048",
                     MB_OK | MB_ICONEXCLAMATION);
         return;
     }
-    if (!mayend(L"Play the game from the clipboard?"))
-        return;
     game = g;
     known = 0;
+#if W89_UNDO
     canundo = 0;
-    note = L"Carrying on from the save string.";
+#endif
+    note = L"Loaded copied game";
     noterecord();
     reshape();
 }
 
-/* ------------------------------------------------------------ dialogs */
+#endif
 
-static unsigned long asked;     /* the number typed in */
+/* ------------------------------------------------------------ dialogs */
 
 /* Center a dialog on the screen (DS_CENTER may not be there). */
 static void center(HWND dlg)
@@ -1220,6 +1254,9 @@ static void center(HWND dlg)
     SetWindowPos(dlg, NULL, work.left + (work.right - work.left - w) / 2,
                  work.top + (work.bottom - work.top - h) / 2, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
 }
+
+#if W89_SHARE
+static unsigned long asked;     /* the number typed in */
 
 /* Game Number: 0 to 4294967295, as 2048 -r takes. */
 static BOOL CALLBACK numberproc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
@@ -1252,7 +1289,7 @@ static BOOL CALLBACK numberproc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
                     n = n * 10 + (unsigned long) (*p - L'0');
             }
             if (!ok) {
-                MessageBoxW(dlg, L"A game number is 0 to 4294967295.", L"2048",
+                MessageBoxW(dlg, L"A game number is 0 to 4294967295", L"2048",
                             MB_OK | MB_ICONEXCLAMATION);
                 return TRUE;
             }
@@ -1279,9 +1316,10 @@ static void asknumber(void)
     r = (int) DialogBoxParamW(hinst, MAKEINTRESOURCEW(IDD_NUMBER), mainwin,
                               (DLGPROC) numberproc, 0);
     SetFocus(mainwin);
-    if (r == 1 && mayend(L"Start that game?"))
+    if (r == 1)
         deal(game.size, asked);
 }
+#endif
 
 static void showbest(void)
 {
@@ -1304,42 +1342,99 @@ static void showbest(void)
     MessageBoxW(mainwin, s, L"2048", MB_OK);
 }
 
-/*
- * Help, from ? (on the command bar), the menu or the ? key.  In the
- * floating window, which has no command bar, it says how to get back to
- * full screen.
- */
+/* Help, from ? (on the command bar), the menu or the ? key. */
 static void help(void)
 {
-    WCHAR s[640], *p = s;
+    WCHAR s[640], *p = s;      /* in pieces, each within C89's 509 characters */
 
-    p = put(p, L"Slide the tiles with the arrow keys, or drag the stylus across the "
-               L"board. Two tiles of the same number merge into one. Reach 2048 to "
-               L"win; you can keep going.\n\n"
-               L"Tap the board (or Alt+tap, or Space) for the menu.");
-    if (opt.floating)
-        p = put(p, L" To play full screen again, tap OK (or press F).");
-    put(p, L"\n\n"
-           L"Keys: arrows, or W A S D, H J K L, 8 4 2 6\n"
-           L"N  new game     U  undo (if allowed)\n"
-           L"P  copy the save string     C  black and white\n"
-           L"F  floating window or full screen     Q  quit");
+    p = put(p, L"2048 is simple: slide the tiles in any direction, and matching tiles "
+               L"that meet merge into one. Reach 2048 to win, then keep going for a "
+               L"higher score.\n\n"
+               L"Use the arrow keys, WASD, HJKL, or drag the stylus across the "
+               L"board.\n\n");
+    put(p, L"Alt+tap the board, or press Space, for the menu.\n"
+           L"Other keys: N new game, "
+#if W89_UNDO
+           L"U undo (with Options > Allow Undo), "
+#endif
+           L"F toggle floating window, C toggle color, "
+#if W89_SHARE
+           L"P copy the game to the clipboard, "
+#endif
+           L"? help, Q quit");
     MessageBoxW(mainwin, s, L"2048 Help", MB_OK);
+}
+
+/* The processor the program was built for, for About 2048's build line. */
+#if defined(_WIN32_WCE_EMULATION)
+#define W89_CPU L" (emulator)"
+#elif defined(SH3) || defined(_SH3_)
+#define W89_CPU L" (SH3)"
+#elif defined(MIPS) || defined(_MIPS_)
+#define W89_CPU L" (MIPS)"
+#elif defined(ARM) || defined(_ARM_)
+#define W89_CPU L" (ARM)"
+#else
+#define W89_CPU L""
+#endif
+
+static HFONT titlefont;         /* About 2048's name, bold and larger */
+
+/*
+ * About 2048: the icon and name, then the description, versions, home and
+ * credits, as wince.rc lays them out; the versions are filled in here.
+ */
+static BOOL CALLBACK aboutproc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
+{
+    WCHAR s[40], *p;
+    static const LOGFONTW zero;
+    LOGFONTW lf = zero;
+    HDC dc;
+
+    (void) lp;
+    switch (msg) {
+    case WM_INITDIALOG:
+        center(dlg);
+        p = put(s, L"2089 ");
+        widen(p, T89_VERSION);
+        SetDlgItemTextW(dlg, IDC_ENGINE, s);
+        p = putnum(s, W89_BUILD, 0);
+        put(p, W89_CPU);
+        SetDlgItemTextW(dlg, IDC_BUILD, s);
+        /* 12-point Tahoma, made outright: one copied from the dialog's font didn't take on CE */
+        dc = GetDC(dlg);
+        lf.lfHeight = -(12 * GetDeviceCaps(dc, LOGPIXELSY) / 72);
+        ReleaseDC(dlg, dc);
+        lf.lfWeight = FW_BOLD;
+        lf.lfCharSet = DEFAULT_CHARSET;
+        put(lf.lfFaceName, L"Tahoma");
+        titlefont = CreateFontIndirectW(&lf);
+        if (titlefont)
+            SendMessageW(GetDlgItem(dlg, IDC_TITLE), WM_SETFONT, (WPARAM) titlefont, TRUE);
+        return TRUE;
+    case WM_COMMAND:
+        if (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL) {
+            EndDialog(dlg, 0);
+            return TRUE;
+        }
+        break;
+    case WM_CLOSE:
+        EndDialog(dlg, 0);
+        return TRUE;
+    case WM_DESTROY:
+        if (titlefont) {
+            DeleteObject(titlefont);
+            titlefont = NULL;
+        }
+        break;
+    }
+    return FALSE;
 }
 
 static void showabout(void)
 {
-    WCHAR s[200], *p = s;
-
-    p = put(p, L"2048\n\n2089 ");
-    widen(p, T89_VERSION);
-    while (*p)
-        p++;
-    p = put(p, L" for Windows CE, build ");
-    p = putnum(p, W89_BUILD, 0);
-    put(p, L"\n\nAn implementation of 2048 that runs on anything.\n"
-           L"MIT License.");
-    MessageBoxW(mainwin, s, L"About 2048", MB_OK);
+    DialogBoxParamW(hinst, MAKEINTRESOURCEW(IDD_ABOUT), mainwin, (DLGPROC) aboutproc, 0);
+    SetFocus(mainwin);
 }
 
 /* ------------------------------------------------------------ menus */
@@ -1362,16 +1457,19 @@ static HMENU sizemenu(void)
 /* The game's commands, as far as Best Scores. */
 static void gameitems(HMENU m)
 {
-    HMENU str = CreatePopupMenu();
-
-    AppendMenuW(str, MF_STRING, C_COPY, L"Copy\tP");
-    AppendMenuW(str, MF_STRING, C_PASTE, L"Paste");
     AppendMenuW(m, MF_STRING, C_NEW, L"New Game\tN");
+#if W89_SHARE
     AppendMenuW(m, MF_STRING, C_NUMBER, L"Game Number...");
+#endif
     AppendMenuW(m, MF_POPUP, (UINT) sizemenu(), L"Board Size");
+#if W89_UNDO
     AppendMenuW(m, MF_STRING, C_UNDO, L"Undo\tU");
+#endif
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(m, MF_POPUP, (UINT) str, L"Save String");
+#if W89_SHARE
+    AppendMenuW(m, MF_STRING, C_COPY, L"Copy Game\tP");
+    AppendMenuW(m, MF_STRING, C_PASTE, L"Paste Game");
+#endif
     AppendMenuW(m, MF_STRING, C_BEST, L"Best Scores...");
 }
 
@@ -1379,7 +1477,9 @@ static HMENU optionsmenu(void)
 {
     HMENU o = CreatePopupMenu();
 
+#if W89_UNDO
     AppendMenuW(o, MF_STRING, C_UNDOOK, L"Allow Undo");
+#endif
     AppendMenuW(o, MF_STRING, C_FLOAT, L"Floating Window\tF");
     AppendMenuW(o, MF_STRING, C_ONTOP, L"Always on Top");
     AppendMenuW(o, MF_SEPARATOR, 0, NULL);
@@ -1404,8 +1504,10 @@ static void menustate(HMENU m)
 
     for (i = T89_MINSIZE; i <= T89_MAXSIZE; i++)
         check(m, C_SIZE + i, i == game.size);
+#if W89_UNDO
     enable(m, C_UNDO, opt.undo && canundo);
     check(m, C_UNDOOK, opt.undo);
+#endif
     check(m, C_FLOAT, opt.floating);
     check(m, C_ONTOP, opt.ontop);
     enable(m, C_ONTOP, opt.floating);
@@ -1427,7 +1529,7 @@ static HMENU menubar(void)
 }
 
 /*
- * The menu that a tap on the board brings up, the floating window's only
+ * The menu that Alt+tap or Space brings up, the floating window's only
  * one: all of the menu bar's, kept short enough for a 240-line screen.
  */
 static HMENU mainmenu(void)
@@ -1497,7 +1599,7 @@ static void command(int c)
 
     switch (c) {
     case C_NEW:
-        if (mayend(L"Start a new game?"))
+        if (mayend())
             deal(game.size, newseed(game.rng));
         break;
     case C_SIZEBTN:
@@ -1507,10 +1609,15 @@ static void command(int c)
             popbutton(m, button[1]);
         }
         break;
+#if W89_UNDO
     case C_UNDO:    undo(); break;
+#endif
+#if W89_SHARE
     case C_NUMBER:  asknumber(); break;
     case C_COPY:    copysave(); break;
     case C_PASTE:   pastesave(); break;
+#endif
+#if W89_UNDO
     case C_UNDOOK:
         opt.undo = !opt.undo;
         whole = 1;                      /* the status text's room changes */
@@ -1518,6 +1625,7 @@ static void command(int c)
             placebuttons();
         redraw();
         break;
+#endif
     case C_FLOAT:   PostMessageW(mainwin, W89_FLOAT, 0, 0); break;
     case C_ONTOP:
         opt.ontop = !opt.ontop;
@@ -1538,7 +1646,7 @@ static void command(int c)
     case C_EXIT:    PostMessageW(mainwin, WM_CLOSE, 0, 0); break;
     default:
         if (c >= C_SIZE + T89_MINSIZE && c <= C_SIZE + T89_MAXSIZE) {
-            if (c - C_SIZE != game.size && mayend(L"Start a game of that size?"))
+            if (c - C_SIZE != game.size)
                 deal(c - C_SIZE, newseed(game.rng));
         }
         break;
@@ -1555,9 +1663,13 @@ static void key(WCHAR k)
     case L'd': case L'l': case L'6': play(T89_RIGHT); break;
     case L's': case L'j': case L'2': play(T89_DOWN); break;
     case L'a': case L'h': case L'4': play(T89_LEFT); break;
+#if W89_UNDO
     case L'u': undo(); break;
+#endif
     case L'n': command(C_NEW); break;
+#if W89_SHARE
     case L'p': copysave(); break;
+#endif
     case L'?': help(); break;
     case L'c':
         command(C_MONO);
@@ -1568,14 +1680,14 @@ static void key(WCHAR k)
     }
 }
 
-static int onboard(int x, int y)
-{
-    return x >= boardrc.left && x < boardrc.right && y >= boardrc.top && y < boardrc.bottom;
-}
-
 static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
-    static const WCHAR *names[NBUTTONS] = { L"New", L"Size", L"Undo" };
+    static const WCHAR *names[NBUTTONS] = {
+        L"New", L"Size"
+#if W89_UNDO
+        , L"Undo"
+#endif
+    };
     PAINTSTRUCT ps;
     HDC dc;
     RECT r;
@@ -1654,9 +1766,7 @@ static LRESULT CALLBACK winproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     case WM_LBUTTONUP:
         if (dragging) {
             dragging = 0;
-            ReleaseCapture();
-            if (!dragged && onboard(downx, downy))
-                popup(mainmenu(), downx, downy);
+            ReleaseCapture();     /* a tap without a drag does nothing */
         }
         return 0;
     case WM_COMMAND:

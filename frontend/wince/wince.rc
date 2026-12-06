@@ -1,7 +1,7 @@
 /*
  * wince.rc - resources for the Windows CE frontend: the icon, the command
- * bar's button, and the Game Number dialog (small enough for a 240-line
- * screen).
+ * bar's button, About 2048 and (with W89_SHARE) the Game Number dialog,
+ * each small enough for a 240-line screen.
  *
  * Author: Claude Opus 5.5 (claude-opus-5-5), November 2026.
  * MIT License; see LICENSE.
@@ -13,13 +13,39 @@
 IDI_2048 ICON "2048.ico"
 IDB_TOOLBAR BITMAP "toolbar.bmp"
 
-IDD_NUMBER DIALOG 0, 0, 150, 60
+IDD_ABOUT DIALOG 0, 0, 200, 98
+STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "About 2048"
+FONT 8, "Tahoma"
+BEGIN
+    ICON            IDI_2048, -1, 6, 6, 21, 20
+    LTEXT           "2048", IDC_TITLE, 34, 5, 100, 12
+    LTEXT           "(C) NFINIT systems 2026", -1, 34, 18, 100, 8
+    DEFPUSHBUTTON   "OK", IDOK, 144, 6, 50, 14
+    LTEXT           "A frontend for 2089, a C89 adaptation of Gabriele Cirulli's 2048",
+                    -1, 6, 33, 188, 16
+    LTEXT           "Engine", -1, 6, 52, 32, 8
+    LTEXT           "", IDC_ENGINE, 40, 52, 154, 8
+    LTEXT           "Build", -1, 6, 61, 32, 8
+    LTEXT           "", IDC_BUILD, 40, 61, 154, 8
+    LTEXT           "Home", -1, 6, 70, 32, 8
+    LTEXT           "github.com/nfinit/2089", -1, 40, 70, 154, 8
+    LTEXT           "Credits", -1, 6, 79, 32, 8
+    LTEXT           "ict@nfinit.systems and Claude Opus 5.5", -1, 40, 79, 154, 8
+    LTEXT           "License", -1, 6, 88, 32, 8
+    LTEXT           "MIT", -1, 40, 88, 154, 8
+END
+
+#if W89_SHARE
+IDD_NUMBER DIALOG 0, 0, 160, 78
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Game Number"
 FONT 8, "Tahoma"
 BEGIN
-    LTEXT           "Game number, 0 to 4294967295:", -1, 6, 6, 138, 10
-    EDITTEXT        IDC_NUMBER, 6, 18, 138, 13, ES_AUTOHSCROLL
-    DEFPUSHBUTTON   "OK", IDOK, 38, 40, 50, 14
-    PUSHBUTTON      "Cancel", IDCANCEL, 94, 40, 50, 14
+    LTEXT           "Each new game has a number; the same number deals the same tiles. Type a number (0 to 4294967295) to play it.",
+                    -1, 6, 6, 148, 28
+    EDITTEXT        IDC_NUMBER, 6, 38, 148, 13, ES_AUTOHSCROLL
+    DEFPUSHBUTTON   "OK", IDOK, 48, 58, 50, 14
+    PUSHBUTTON      "Cancel", IDCANCEL, 104, 58, 50, 14
 END
+#endif

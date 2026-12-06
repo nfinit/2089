@@ -297,14 +297,20 @@ strict-x11:
 	    frontend/x11/xboard.c frontend/common.c 2089.c rng89.c $(MOTIFLIB)
 
 # The Windows CE frontend under the same warnings, against desktop Win32
-# headers (mingw-w64): C89 and types only.  The CE build is 2048.dsp, with
-# VC++ and the Windows CE Toolkit (see README.md).
+# headers (mingw-w64): C89 and types only, with W89_SHARE and W89_UNDO
+# both off (the default) and both on (see frontend/wince/resource.h).  The
+# CE build is 2048.dsp, with VC++ and the Windows CE Toolkit (see README.md).
 WINCC = i686-w64-mingw32-gcc
 WINRC = i686-w64-mingw32-windres
 strict-wince:
 	$(WINCC) $(STRICT) -DUNICODE -D_UNICODE -include frontend/wince/cecheck.h \
 	    -I. -Ifrontend/wince -c frontend/wince/wince.c -o /tmp/2089-wince.o
 	$(WINRC) -Ifrontend/wince frontend/wince/wince.rc -o /tmp/2089-wince-rc.o
+	$(WINCC) $(STRICT) -DUNICODE -D_UNICODE -DW89_SHARE=1 -DW89_UNDO=1 \
+	    -include frontend/wince/cecheck.h \
+	    -I. -Ifrontend/wince -c frontend/wince/wince.c -o /tmp/2089-wince-all.o
+	$(WINRC) -DW89_SHARE=1 -DW89_UNDO=1 -Ifrontend/wince frontend/wince/wince.rc \
+	    -o /tmp/2089-wince-all-rc.o
 
 clean:
 	rm -f $(CORE) $(FRONT) frontend/text/2048 frontend/curses/2048 frontend/curses/probe \
